@@ -59,7 +59,7 @@
 }
 
 /* Small screens: the nav drops to its own row under the brand and account. */
-@media (max-width: 600px) {
+@media (width <= 37.5em) {
   .adm-page .rg-topbar__in {
     flex-wrap: wrap;
     row-gap: 0;
@@ -214,7 +214,7 @@
   overflow-x: auto;
 }
 
-@media (max-width: 767px) {
+@media (width < 48em) {
   .rg-table {
     white-space: nowrap;
   }
@@ -314,7 +314,7 @@
   flex: 2;
 }
 
-@media (max-width: 767px) {
+@media (width < 48em) {
   .adm-form-row {
     flex-direction: column;
     gap: 0;
@@ -349,7 +349,7 @@
   }
 }
 
-@media (max-width: 767px) {
+@media (width < 48em) {
   .adm-name-row {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-xs);

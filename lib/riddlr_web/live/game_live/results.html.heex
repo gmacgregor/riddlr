@@ -381,7 +381,7 @@
       this.observer = new MutationObserver((records) => this.onAdded(records))
       this.observer.observe(this.list, { childList: true })
 
-      this.desk = window.matchMedia("(min-width: 1024px)")
+      this.desk = window.matchMedia("(width >= 64em)")
       this.onDeskChange = () => this.setRoles()
       this.desk.addEventListener("change", this.onDeskChange)
       this.setRoles()

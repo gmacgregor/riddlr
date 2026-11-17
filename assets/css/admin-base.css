@@ -601,7 +601,7 @@ select.rg-input option {
   }
 }
 
-@media (max-width: 420px) {
+@media (width <= 26.25em) {
   .rg-me-chip__text {
     display: none;
   }

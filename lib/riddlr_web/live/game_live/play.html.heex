@@ -154,7 +154,7 @@
   export default {
     mounted() {
       const input = this.el.querySelector("#answer-input")
-      if (input && window.matchMedia("(min-width: 1024px)").matches) input.focus()
+      if (input && window.matchMedia("(width >= 64em)").matches) input.focus()
       else this.el.querySelector("#play-h")?.focus({ preventScroll: true })
     }
   }
