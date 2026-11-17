@@ -3402,6 +3402,7 @@ select.rg-input option {
    centred on the text and a long name trims at the cell's edge. */
 .rg-stand__who {
   display: block;
+  min-inline-size: calc(2.2857 * var(--step--1) + var(--space-xs) + 8ch);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -3409,16 +3410,64 @@ select.rg-input option {
   vertical-align: middle;
   margin-inline-end: var(--space-xs);
 }
+/* On a narrow screen the tile goes, so the name has room. */
+@media (width <= 31.25em) {
+  .rg-stand__who {
+    min-inline-size: 8ch;
+  }
+  .rg-stand__who .rg-tile {
+    display: none;
+  }
+}
 .rg-stand__name {
   font-weight: 600;
 }
-.rg-stand td.rg-stand__pts,
+/* The short heading shows only on a narrow screen (below). */
+.rg-stand__col-short {
+  display: none;
+}
+/* On a narrow screen the name gets room first: at least about 8
+   characters, at most about 12, then it trims. Headings shorten and pack
+   tighter. */
+@media (width < 28.75em) {
+  .rg-stand th,
+  .rg-stand td {
+    padding-inline: var(--space-3xs);
+  }
+  .rg-stand thead th {
+    letter-spacing: 0.02em;
+  }
+  .rg-stand .rg-stand__rank {
+    inline-size: 2rem;
+  }
+  .rg-stand__who {
+    max-inline-size: 12ch;
+  }
+  .rg-stand__col-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .rg-stand__col-short {
+    display: inline;
+  }
+}
+/* Below 600px a Fastest riddle shows only its number. */
+@media (width < 37.5em) {
+  .rg-stand__riddle-title {
+    display: none;
+  }
+}
+/* The column the board ranks by reads bold; the tie-breaks read muted. */
+.rg-stand td.rg-stand__lead,
 .rg-stand td.rg-stand__time {
   font-family: var(--f-label);
   font-weight: 600;
 }
-.rg-stand td.rg-stand__wins,
-.rg-stand td.rg-stand__pods {
+.rg-stand td:is(.rg-stand__pts, .rg-stand__wins, .rg-stand__pods):not(.rg-stand__lead) {
   font-family: var(--f-label);
   color: var(--fg-muted);
 }
@@ -3430,17 +3479,13 @@ select.rg-input option {
 .rg-stand__pinned tr:first-child > * {
   border-top: 2px solid var(--hairline-strong);
 }
-/* A long riddle name trims so the time stays in view. It sits right,
-   under its heading, and links to that riddle's Results. */
+/* The riddle sits right, under its heading, and links to that riddle's
+   Results. Its name shows in full, on one line. */
 .rg-stand td.rg-stand__riddle {
-  max-inline-size: 10rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
   padding-inline-start: var(--space-s);
   color: var(--fg-muted);
 }
-/* The usual squiggly link, but inline so it keeps the row's baseline and
-   a long name can trim. */
+/* The usual squiggly link, but inline so it keeps the row's baseline. */
 .rg-stand .rg-stand__link {
   display: inline;
   min-height: 0;

@@ -31,8 +31,8 @@ defmodule RiddlrWeb.GameCopy.Standings do
   @spec standings_how_ties() :: String.t()
   def standings_how_ties,
     do:
-      "Ties: Points looks next at wins, then podiums. Wins looks at podiums, then points. " <>
-        "Podiums looks at wins, then points. Fastest looks at which riddle came first. " <>
+      "Ties: Points looks next at wins, then top-3 finishes. Wins looks at top-3 finishes, " <>
+        "then points. Top 3 looks at wins, then points. Fastest looks at which riddle came first. " <>
         "Players still level share a rank."
 
   @doc "How the Standings note explains This season."
@@ -71,7 +71,7 @@ defmodule RiddlrWeb.GameCopy.Standings do
   @spec standings_board(:points | :wins | :podiums | :fastest) :: String.t()
   def standings_board(:points), do: "Points"
   def standings_board(:wins), do: "Wins"
-  def standings_board(:podiums), do: "Podiums"
+  def standings_board(:podiums), do: "Top 3"
   def standings_board(:fastest), do: "Fastest"
 
   @doc "The accessible name of the Standings board switch."
@@ -95,7 +95,15 @@ defmodule RiddlrWeb.GameCopy.Standings do
   def standings_col(:player), do: "Player"
   def standings_col(:points), do: "Points"
   def standings_col(:wins), do: "Wins"
-  def standings_col(:podiums), do: "Podiums"
+  def standings_col(:podiums), do: "Top 3"
   def standings_col(:time), do: "Time"
   def standings_col(:riddle), do: "Riddle"
+
+  @doc """
+  The short form of a Standings column heading, shown in its place on a
+  narrow screen. The full heading stays for screen readers.
+  """
+  @spec standings_col_short(:points | :wins | :podiums) :: String.t()
+  def standings_col_short(:points), do: "Pts"
+  def standings_col_short(col), do: standings_col(col)
 end

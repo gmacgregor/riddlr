@@ -28,7 +28,17 @@ defmodule RiddlrWeb.GameCopy do
   """
   @spec riddle_name(map()) :: String.t()
   def riddle_name(%{number: nil, name: name}), do: name
-  def riddle_name(%{number: number, name: name}), do: "No. #{number}: “#{name}”"
+
+  def riddle_name(%{number: number, name: name}),
+    do: "#{riddle_no(number)}: #{riddle_quoted(name)}"
+
+  @doc ~S'A riddle number on its own, e.g. "No. 12".'
+  @spec riddle_no(pos_integer()) :: String.t()
+  def riddle_no(number), do: "No. #{number}"
+
+  @doc ~S'A riddle name in curly quotes, e.g. "“Echo”".'
+  @spec riddle_quoted(String.t()) :: String.t()
+  def riddle_quoted(name), do: "“#{name}”"
 
   @doc "The link in the Home join note that goes to log in."
   @spec join_log_in() :: String.t()

@@ -215,14 +215,18 @@ defmodule RiddlrWeb.StandingsLive do
                       {GameCopy.Standings.standings_col(:riddle)}
                     </th>
                   <% else %>
-                    <th scope="col" class="rg-stand__pts" aria-sort={aria_sort(@board, :points)}>
-                      {GameCopy.Standings.standings_col(:points)}
-                    </th>
-                    <th scope="col" class="rg-stand__wins" aria-sort={aria_sort(@board, :wins)}>
-                      {GameCopy.Standings.standings_col(:wins)}
-                    </th>
-                    <th scope="col" class="rg-stand__pods" aria-sort={aria_sort(@board, :podiums)}>
-                      {GameCopy.Standings.standings_col(:podiums)}
+                    <th
+                      :for={{stat, i} <- Enum.with_index(stat_cols(@board))}
+                      scope="col"
+                      class={[stat_class(stat), i == 0 && "rg-stand__lead"]}
+                      aria-sort={aria_sort(@board, stat)}
+                    >
+                      <span class="rg-stand__col-long">
+                        {GameCopy.Standings.standings_col(stat)}
+                      </span>
+                      <span class="rg-stand__col-short" aria-hidden="true">
+                        {GameCopy.Standings.standings_col_short(stat)}
+                      </span>
                     </th>
                   <% end %>
                 </tr>
@@ -292,14 +296,27 @@ defmodule RiddlrWeb.StandingsLive do
       <%= if @board == :fastest do %>
         <td class="rg-stand__time">{GameCopy.solve_secs(@row.solve_time_ms)}</td>
         <td class="rg-stand__riddle">
-          <.link navigate={~p"/game/#{@row.riddle_id}/results"} class="rg-link-btn rg-stand__link">
-            {GameCopy.riddle_name(%{number: @row.riddle_number, name: @row.riddle_name})}
+          <.link
+            navigate={~p"/game/#{@row.riddle_id}/results"}
+            class="rg-link-btn rg-stand__link"
+            aria-label={GameCopy.riddle_name(%{number: @row.riddle_number, name: @row.riddle_name})}
+          >
+            <%= if @row.riddle_number do %>
+              {GameCopy.riddle_no(@row.riddle_number)}<span class="rg-stand__riddle-title">: {GameCopy.riddle_quoted(
+                @row.riddle_name
+              )}</span>
+            <% else %>
+              {@row.riddle_name}
+            <% end %>
           </.link>
         </td>
       <% else %>
-        <td class="rg-stand__pts">{@row.points}</td>
-        <td class="rg-stand__wins">{@row.wins}</td>
-        <td class="rg-stand__pods">{@row.podiums}</td>
+        <td
+          :for={{stat, i} <- Enum.with_index(stat_cols(@board))}
+          class={[stat_class(stat), i == 0 && "rg-stand__lead"]}
+        >
+          {Map.fetch!(@row, stat)}
+        </td>
       <% end %>
     </tr>
     """
@@ -399,6 +416,18 @@ defmodule RiddlrWeb.StandingsLive do
   @spec aria_sort(Standings.board(), Standings.board()) :: String.t() | nil
   defp aria_sort(board, board), do: "descending"
   defp aria_sort(_board, _col), do: nil
+
+  # The stat columns of a points, wins or podiums board, in the order it
+  # sorts by: its own stat first, then its tie-breaks.
+  @spec stat_cols(:points | :wins | :podiums) :: [:points | :wins | :podiums]
+  defp stat_cols(:points), do: [:points, :wins, :podiums]
+  defp stat_cols(:wins), do: [:wins, :podiums, :points]
+  defp stat_cols(:podiums), do: [:podiums, :wins, :points]
+
+  @spec stat_class(:points | :wins | :podiums) :: String.t()
+  defp stat_class(:points), do: "rg-stand__pts"
+  defp stat_class(:wins), do: "rg-stand__wins"
+  defp stat_class(:podiums), do: "rg-stand__pods"
 
   # Anything but a known window falls back to this season.
   @spec parse_window(String.t() | nil) :: Standings.window()

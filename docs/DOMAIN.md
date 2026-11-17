@@ -356,7 +356,7 @@ There are four boards, each ranking by its own stat first:
 |---|---|
 | Points (default) | points → Wins → podiums |
 | Wins | Wins → podiums → points |
-| Podiums | podiums → Wins → points |
+| Top 3 | podiums → Wins → points |
 | Fastest | best solve time → earlier riddle (by Live date) |
 
 Players level on all three share a rank (1, 2, 2, 4) and are listed A–Z.
@@ -367,7 +367,7 @@ same time and the same Live date. Solves with no time don't count.
 A signed-in player's own row is marked. When they are on the board but
 outside the top 50, their row is pinned below the list with its true rank. The
 page updates by itself when a riddle completes, once its Solves are saved.
-The Wins and Podiums boards leave out players with none. Each shows the
+The Wins and Top 3 boards leave out players with none. Each shows the
 top 50. Banned and suspended players and deleted accounts are left out. A switch
 picks the window: this season (the default), this month or all time. This
 season counts only riddles in the current Season, by the riddle's Season
