@@ -2,14 +2,16 @@
 <html lang="en" data-theme={@theme}>
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content={RiddlrWeb.Theme.theme_color(@theme)} />
-    <meta name="csrf-token" content={get_csrf_token()} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <.live_title default="Kriddle" suffix="">
       {assigns[:page_title]}
     </.live_title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content={RiddlrWeb.Theme.theme_color(@theme)} />
+    <meta name="csrf-token" content={get_csrf_token()} />
+    <meta name="description" content={description()} />
+    <.structured_data />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="apple-touch-icon" sizes="180x180" href={~p"/images/apple-touch-icon.png"} />
     <link rel="icon" type="image/png" sizes="32x32" href={~p"/images/favicon-32x32.png"} />
     <link rel="icon" type="image/png" sizes="16x16" href={~p"/images/favicon-16x16.png"} />

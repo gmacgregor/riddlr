@@ -15,6 +15,78 @@ defmodule RiddlrWeb.Layouts do
   # and other static content.
   embed_templates "layouts/*"
 
+  @description "Kriddle is undoubtedly the internet’s favourite multiplayer riddle game. You’ve got to think fast and type fast to win points and show off your riddle-solving skills. Take a break from the hellscape of social media and join the fun. Play Kriddle with your friends and family, or challenge strangers to see who can solve riddles the fastest!"
+
+  @doc """
+  Returns the site description, used by the meta description tag and the
+  JSON-LD.
+  """
+  @spec description() :: String.t()
+  def description, do: @description
+
+  @doc """
+  Renders a JSON-LD script tag that tells search engines what Kriddle is:
+  a `WebSite` and a free, multiplayer, browser `VideoGame`.
+
+  The CSP `script-src` does not block it: browsers never run a
+  `application/ld+json` script.
+
+  ## Examples
+
+      <.structured_data />
+  """
+  @spec structured_data(map()) :: Phoenix.LiveView.Rendered.t()
+  def structured_data(assigns) do
+    assigns = assign(assigns, :json, structured_data_json())
+
+    ~H"""
+    <script type="application/ld+json">
+      <%= raw(@json) %>
+    </script>
+    """
+  end
+
+  # `escape: :html_safe` escapes `<`, `>` and `/`, so no text in the data can
+  # close the script tag early.
+  @spec structured_data_json() :: String.t()
+  defp structured_data_json do
+    home = url(~p"/")
+    logo = url(~p"/images/android-chrome-512x512.png")
+
+    Jason.encode!(
+      %{
+        "@context" => "https://schema.org",
+        "@graph" => [
+          %{
+            "@type" => "WebSite",
+            "@id" => home <> "#website",
+            "name" => "Kriddle",
+            "url" => home,
+            "description" => @description,
+            "inLanguage" => "en"
+          },
+          %{
+            "@type" => "VideoGame",
+            "@id" => home <> "#game",
+            "name" => "Kriddle",
+            "url" => home,
+            "image" => logo,
+            "description" => @description,
+            "genre" => ["Puzzle", "Trivia", "Word game"],
+            "playMode" => "MultiPlayer",
+            "gamePlatform" => "Web browser",
+            "applicationCategory" => "GameApplication",
+            "operatingSystem" => "Any",
+            "inLanguage" => "en",
+            "isAccessibleForFree" => true,
+            "isPartOf" => %{"@id" => home <> "#website"}
+          }
+        ]
+      },
+      escape: :html_safe
+    )
+  end
+
   @doc """
   Renders the shell for every screen outside admin: the player screens
   (Home, Lobby, Play, Results) and the account screens.
