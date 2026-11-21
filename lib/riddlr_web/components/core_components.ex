@@ -12,9 +12,6 @@ defmodule RiddlrWeb.CoreComponents do
   `assets/css/game.css`. The admin uses a frozen copy of these components,
   `RiddlrWeb.AdminComponents`. Here are useful references:
 
-    * [Tailwind CSS](https://tailwindcss.com) - utility classes for layout,
-      sizing, flexbox, grid, and spacing.
-
     * [Heroicons](https://heroicons.com) - see `icon/1` for usage.
 
     * [Phoenix.Component](https://hexdocs.pm/phoenix_live_view/Phoenix.Component.html) -
@@ -75,7 +72,7 @@ defmodule RiddlrWeb.CoreComponents do
         <% end %>
       </div>
       <button type="button" class="rg-flash__close" aria-label={gettext("close")}>
-        <.icon name="hero-x-mark" class="size-4" />
+        <.icon name="hero-x-mark" class="rg-icon--sm" />
       </button>
     </div>
     """
@@ -291,7 +288,7 @@ defmodule RiddlrWeb.CoreComponents do
   defp error(assigns) do
     ~H"""
     <p class="rg-field__error">
-      <.icon name="hero-exclamation-circle" class="size-4" />
+      <.icon name="hero-exclamation-circle" class="rg-icon--sm" />
       {render_slot(@inner_block)}
     </p>
     """
@@ -354,7 +351,7 @@ defmodule RiddlrWeb.CoreComponents do
           <tr>
             <th :for={col <- @col}>{col[:label]}</th>
             <th :if={@action != []}>
-              <span class="sr-only">{gettext("Actions")}</span>
+              <span class="rg-sr-only">{gettext("Actions")}</span>
             </th>
           </tr>
         </thead>
@@ -381,30 +378,47 @@ defmodule RiddlrWeb.CoreComponents do
     """
   end
 
+  @icon_paths %{
+    "hero-arrow-path" =>
+      "M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99",
+    "hero-exclamation-circle" =>
+      "M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z",
+    "hero-information-circle" =>
+      "m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z",
+    "hero-x-mark" => "M6 18 18 6M6 6l12 12"
+  }
+
   @doc """
-  Renders a [Heroicon](https://heroicons.com).
+  Renders an inline [Heroicon](https://heroicons.com) (outline style).
 
-  Heroicons come in three styles – outline, solid, and mini.
-  By default, the outline style is used, but solid and mini may
-  be applied by using the `-solid` and `-mini` suffix.
-
-  You can customize the size and colors of the icons by setting
-  width, height, and background color classes.
-
-  Icons are extracted from the `deps/heroicons` directory and bundled within
-  your compiled app.css by the plugin in `assets/vendor/heroicons.js`.
+  Supported names: #{@icon_paths |> Map.keys() |> Enum.sort() |> Enum.map_join(", ", &"`#{&1}`")}.
+  Size and colour come from CSS: the icon is 1em square and takes the text
+  colour. Pass `rg-icon--sm` (16px), `rg-icon--xs` (12px) or `rg-icon--spin`
+  as `class`, or a class of your own.
 
   ## Examples
 
       <.icon name="hero-x-mark" />
-      <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
+      <.icon name="hero-arrow-path" class="rg-icon--xs rg-icon--spin" />
   """
-  attr :name, :string, required: true
-  attr :class, :any, default: "size-4"
+  attr :name, :string, required: true, values: Map.keys(@icon_paths)
+  attr :class, :any, default: "rg-icon--sm"
 
-  def icon(%{name: "hero-" <> _} = assigns) do
+  def icon(assigns) do
+    assigns = assign(assigns, :path, Map.fetch!(@icon_paths, assigns.name))
+
     ~H"""
-    <span class={[@name, @class]} />
+    <svg
+      class={["rg-icon", @class]}
+      xmlns="http://www.w3.org/2000/svg"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke-width="1.5"
+      stroke="currentColor"
+      aria-hidden="true"
+    >
+      <path stroke-linecap="round" stroke-linejoin="round" d={@path} />
+    </svg>
     """
   end
 

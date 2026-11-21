@@ -3962,3 +3962,34 @@ select.rg-input option {
 .rg-lost__riddle:focus {
   outline: none;
 }
+
+/* Inline icons (see CoreComponents.icon/1). */
+.rg-icon {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
+}
+.rg-icon--sm {
+  width: 1rem;
+  height: 1rem;
+}
+.rg-icon--xs {
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-left: 0.25rem;
+}
+.rg-icon--spin {
+  animation: rg-icon-spin 1s linear infinite;
+}
+@keyframes rg-icon-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rg-icon--spin {
+    animation: none;
+  }
+}

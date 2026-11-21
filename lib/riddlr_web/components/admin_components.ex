@@ -68,7 +68,7 @@ defmodule RiddlrWeb.AdminComponents do
         <p>{msg}</p>
       </div>
       <button type="button" class="rg-flash__close" aria-label={gettext("close")}>
-        <.icon name="hero-x-mark" class="size-4" />
+        <.icon name="hero-x-mark" class="rg-icon--sm" />
       </button>
     </div>
     """
@@ -100,7 +100,7 @@ defmodule RiddlrWeb.AdminComponents do
         hidden
       >
         {gettext("Attempting to reconnect")}
-        <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
+        <.icon name="hero-arrow-path" class="rg-icon--xs rg-icon--spin" />
       </.flash>
 
       <.flash
@@ -112,7 +112,7 @@ defmodule RiddlrWeb.AdminComponents do
         hidden
       >
         {gettext("Attempting to reconnect")}
-        <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
+        <.icon name="hero-arrow-path" class="rg-icon--xs rg-icon--spin" />
       </.flash>
     </div>
     """
@@ -309,7 +309,7 @@ defmodule RiddlrWeb.AdminComponents do
   defp error(assigns) do
     ~H"""
     <p class="rg-field__error">
-      <.icon name="hero-exclamation-circle" class="size-4" />
+      <.icon name="hero-exclamation-circle" class="rg-icon--sm" />
       {render_slot(@inner_block)}
     </p>
     """
@@ -374,7 +374,7 @@ defmodule RiddlrWeb.AdminComponents do
           <tr>
             <th :for={col <- @col}>{col[:label]}</th>
             <th :if={@action != []}>
-              <span class="sr-only">{gettext("Actions")}</span>
+              <span class="rg-sr-only">{gettext("Actions")}</span>
             </th>
           </tr>
         </thead>
