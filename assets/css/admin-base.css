@@ -636,7 +636,7 @@ select.rg-input option {
   border-radius: var(--r);
   box-shadow: 0 12px 32px var(--shadow);
   font-family: var(--f-ui);
-  font-size: var(--step--1);
+  font-size: var(--step-0);
   line-height: 1.45;
   color: var(--fg);
   cursor: pointer;
@@ -647,9 +647,10 @@ select.rg-input option {
 }
 .rg-flash__icon {
   flex: none;
-  width: 18px;
-  height: 18px;
-  margin-top: 1px;
+  width: var(--step-0);
+  height: var(--step-0);
+  /* Centre on the first line of text. */
+  margin-top: calc((1lh - var(--step-0)) / 2);
   color: var(--accent-text);
 }
 .rg-flash--error .rg-flash__icon {
