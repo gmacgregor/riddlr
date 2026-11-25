@@ -772,7 +772,7 @@ defmodule RiddlrWeb.GameLive.PlayTest do
       user: user
     } do
       config = Application.get_env(:riddlr, RiddlrWeb.GameLive.Stagger)
-      Application.put_env(:riddlr, RiddlrWeb.GameLive.Stagger, max_ms: 60_000)
+      Application.put_env(:riddlr, RiddlrWeb.GameLive.Stagger, spread_ms: 60_000)
       on_exit(fn -> Application.put_env(:riddlr, RiddlrWeb.GameLive.Stagger, config) end)
 
       riddle = GamesFixtures.riddle_fixture() |> set_play_status_direct("live")

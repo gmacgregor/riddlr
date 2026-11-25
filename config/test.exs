@@ -47,7 +47,7 @@ config :riddlr, Riddlr.Cache, enabled: false
 config :riddlr, Riddlr.ModerationSupervisor, max_children: 2
 
 # Navigate at once when a riddle goes live or ends.
-config :riddlr, RiddlrWeb.GameLive.Stagger, max_ms: 0
+config :riddlr, RiddlrWeb.GameLive.Stagger, spread_ms: 0
 
 # Test-only keys for phone encryption and its blind index.
 config :riddlr, Riddlr.Vault,

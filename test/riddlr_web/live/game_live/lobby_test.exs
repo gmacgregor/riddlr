@@ -594,9 +594,9 @@ defmodule RiddlrWeb.GameLive.LobbyTest do
     end
   end
 
-  defp put_stagger(max_ms) do
+  defp put_stagger(spread_ms) do
     config = Application.get_env(:riddlr, RiddlrWeb.GameLive.Stagger)
-    Application.put_env(:riddlr, RiddlrWeb.GameLive.Stagger, max_ms: max_ms)
+    Application.put_env(:riddlr, RiddlrWeb.GameLive.Stagger, spread_ms: spread_ms)
     on_exit(fn -> Application.put_env(:riddlr, RiddlrWeb.GameLive.Stagger, config) end)
   end
 
