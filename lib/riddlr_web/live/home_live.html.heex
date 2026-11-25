@@ -238,8 +238,10 @@
                     </span>
                   </div>
                   <p class="rg-hero__teaser">
-                    {GameCopy.Home.hero_teaser_lead()}
-                    <b>{GameCopy.Home.hero_teaser_count(@solved)}</b> {GameCopy.Home.hero_teaser_tail()}
+                    {GameCopy.Home.hero_teaser_lead()}<br />
+                    <b>{GameCopy.Home.hero_teaser_count(@solved)}</b> {GameCopy.Home.hero_teaser_tail(
+                      @solved
+                    )}<br />Will you?
                   </p>
                   <.link navigate={~p"/game/#{@next.id}/play"} class="rg-btn rg-btn--accent">
                     {GameCopy.Results.next_jump_in()} <GameComponents.icon name="arrow" />

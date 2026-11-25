@@ -159,8 +159,14 @@ defmodule RiddlrWeb.GameCopy.Home do
   def hero_teaser_count(solved), do: delimit(solved)
 
   @doc "The words after the solved count on the Home card's live line."
-  @spec hero_teaser_tail() :: String.t()
-  def hero_teaser_tail, do: "solved so far."
+  @spec hero_teaser_tail(non_neg_integer()) :: String.t()
+  def hero_teaser_tail(solved) do
+    case solved do
+      0 -> "no one has solved it… yet."
+      1 -> "player has solved it."
+      _ -> "players have solved it."
+    end
+  end
 
   @doc "The heading of the practice note on Home when nothing is next."
   @spec practice_heading() :: String.t()

@@ -1175,6 +1175,13 @@ select.rg-input option {
 .rg-hero__card .rg-btn {
   min-inline-size: 14rem;
 }
+/* A live riddle centres its teaser and button, one above the other. */
+.rg-hero__sheet[data-state="live"] .rg-hero__card {
+  align-items: center;
+}
+.rg-hero__sheet[data-state="live"] .rg-hero__teaser {
+  text-align: center;
+}
 .rg-hero__sheet .rg-btn--accent {
   background: var(--fg);
   color: var(--on-fg);
