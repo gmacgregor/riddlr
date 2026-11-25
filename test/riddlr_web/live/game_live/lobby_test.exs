@@ -252,7 +252,7 @@ defmodule RiddlrWeb.GameLive.LobbyTest do
       assert has_element?(live, "#lobby-ready", GameCopy.Lobby.lobby_ready())
 
       send(live.pid, {:countdown_tick, :lobby, 0})
-      refute has_element?(live, "#lobby-ready", GameCopy.Lobby.lobby_ready())
+      assert has_element?(live, "#lobby-ready:not(.is-puff)", GameCopy.Lobby.lobby_ready())
     end
 
     test "does not tell a guest to get ready", %{conn: conn, now: now} do
@@ -309,10 +309,12 @@ defmodule RiddlrWeb.GameLive.LobbyTest do
 
       send(live.pid, {:riddle_live, riddle})
 
-      assert_redirect(live, "/game/#{riddle.id}/play")
+      assert_redirect(live, "/game/#{riddle.id}/play", 1_000)
     end
 
-    test "waits a random moment before leaving, so players spread out", %{
+    # A random wait would cost a late player solve time, so every Lobby leaves
+    # after the same short pause, whatever the stagger is set to.
+    test "plays the puff, then leaves after the same pause for everyone", %{
       conn: conn,
       user: user
     } do
@@ -326,10 +328,12 @@ defmodule RiddlrWeb.GameLive.LobbyTest do
       {:ok, live, _html} = conn |> log_in_user(user) |> live(~p"/game/#{riddle.id}/lobby")
 
       send(live.pid, {:riddle_live, riddle})
-      assert has_element?(live, "#lobby-h")
+      assert has_element?(live, ".rg-lobby__ready.is-puff")
+      # The puff runs as long as the Lobby waits.
+      assert has_element?(live, "#lobby-ready[style='--puff-ms: 380ms']")
+      refute_redirected(live, "/game/#{riddle.id}/play")
 
-      send(live.pid, {:stagger_navigate, "/game/#{riddle.id}/play"})
-      assert_redirect(live, "/game/#{riddle.id}/play")
+      assert_redirect(live, "/game/#{riddle.id}/play", 1_000)
     end
 
     test "ignores :riddle_live for a different riddle", %{conn: conn, user: user} do

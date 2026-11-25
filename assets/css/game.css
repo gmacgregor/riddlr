@@ -2228,13 +2228,164 @@ select.rg-input option {
   color: var(--fg);
   font-family: var(--f-label);
 }
+/* "Get ready!!" fills the screen over the last five seconds, then puffs away
+   when the riddle goes live. */
 .rg-lobby__ready {
-  min-height: 1.5em;
-  font-family: var(--f-label);
-  font-weight: 600;
-  color: var(--urgent-text);
-  letter-spacing: 0.06em;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: var(--space-m);
+  pointer-events: none;
+  text-align: center;
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: clamp(3.5rem, 18vw, 14rem);
+  line-height: 0.95;
   text-transform: uppercase;
+  color: var(--urgent-text);
+  -webkit-text-stroke: 0.03em var(--fg);
+  paint-order: stroke fill;
+  text-shadow: 0.05em 0.06em 0 var(--shadow-soft);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rg-lobby__ready span {
+    animation: rg-ready-wobble 0.6s ease-in-out infinite alternate;
+  }
+  .rg-lobby__ready.is-puff span {
+    /* The Lobby sets --puff-ms from @puff_ms in RiddlrWeb.GameLive.Lobby and
+       waits that long before it opens Play, so the puff ends as the page
+       changes. Change the length there, not here. */
+    animation: rg-ready-puff var(--puff-ms) ease-in forwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rg-lobby__ready.is-puff span {
+    opacity: 0;
+  }
+}
+@keyframes rg-ready-wobble {
+  from {
+    transform: rotate(-2deg) scale(0.97);
+  }
+  to {
+    transform: rotate(2deg) scale(1.04);
+  }
+}
+@keyframes rg-ready-puff {
+  to {
+    transform: scale(2.4) translateY(-30%) rotate(6deg);
+    filter: blur(24px);
+    opacity: 0;
+  }
+}
+
+/* The lobby clock heats up over its last minute. One 60s animation on the
+   clock drives three registered numbers (amber ramp, red snap, fire), and
+   --heat-delay, set once when the lobby mounts, lines it up with the round's
+   start. Reduced motion falls back to the clock's own warn and crit states. */
+@property --heat {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --hot {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --fire {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rg-lobby__clock .rg-flaps {
+    animation: rg-heat 60s linear var(--heat-delay, 0s) both;
+  }
+  .rg-lobby__clock .rg-flaps .rg-flap {
+    isolation: isolate;
+    background: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--surface-2), #ffb000 calc(var(--heat) * 100%)),
+      var(--urgent) calc(var(--hot) * 100%)
+    );
+    color: color-mix(in srgb, var(--fg), #fff calc(var(--hot) * 100%));
+    box-shadow: 0 0 calc(var(--fire) * 0.5em) calc(var(--fire) * 0.06em) #ff6a00;
+  }
+  .rg-lobby__clock .rg-flaps .rg-flap::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 75%;
+    opacity: var(--fire);
+    transform-origin: bottom;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 28% 70% at 18% 100%, #ffd23f, transparent 75%),
+      radial-gradient(ellipse 30% 95% at 50% 100%, #ff9f1c, transparent 75%),
+      radial-gradient(ellipse 28% 75% at 82% 100%, #ffd23f, transparent 75%),
+      linear-gradient(to top, #ff5a00, transparent 70%);
+    animation: rg-flame 0.45s ease-in-out infinite alternate;
+  }
+  .rg-lobby__clock .rg-flaps .rg-flap:nth-child(even)::before {
+    animation-duration: 0.37s;
+    animation-delay: -0.2s;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rg-lobby__clock .rg-flaps.is-warn .rg-flap,
+  .rg-lobby__clock .rg-flaps.is-crit .rg-flap {
+    background: var(--urgent);
+    color: #fff;
+    box-shadow: 0 0 0.4em 0.05em #ff6a00;
+  }
+}
+@keyframes rg-heat {
+  0% {
+    --heat: 0;
+    --hot: 0;
+    --fire: 0;
+  }
+  65% {
+    --heat: 1;
+    --hot: 0;
+    --fire: 0;
+  }
+  66.67% {
+    --heat: 1;
+    --hot: 1;
+    --fire: 0;
+  }
+  83.33% {
+    --heat: 1;
+    --hot: 1;
+    --fire: 0;
+  }
+  84.5% {
+    --heat: 1;
+    --hot: 1;
+    --fire: 1;
+  }
+  100% {
+    --heat: 1;
+    --hot: 1;
+    --fire: 1;
+  }
+}
+@keyframes rg-flame {
+  from {
+    transform: scaleY(0.8) skewX(-3deg);
+    background-position: 0 0;
+  }
+  to {
+    transform: scaleY(1.2) skewX(3deg);
+    background-position: 4% 0;
+  }
 }
 
 /* Room panel. Tiles carry ids, so LiveView keeps a tile's node across

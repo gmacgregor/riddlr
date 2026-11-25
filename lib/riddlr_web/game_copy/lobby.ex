@@ -32,7 +32,7 @@ defmodule RiddlrWeb.GameCopy.Lobby do
 
   @doc "The Lobby's call to get ready, shown in the last seconds."
   @spec lobby_ready() :: String.t()
-  def lobby_ready, do: "Fingers on the keys"
+  def lobby_ready, do: "Get ready!!"
 
   @doc "The heading of the Lobby's room panel."
   @spec room_heading() :: String.t()

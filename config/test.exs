@@ -46,7 +46,7 @@ config :riddlr, Riddlr.Cache, enabled: false
 # Small, so a test can fill it.
 config :riddlr, Riddlr.ModerationSupervisor, max_children: 2
 
-# Navigate at once when a riddle goes live or ends.
+# Navigate at once when a riddle ends.
 config :riddlr, RiddlrWeb.GameLive.Stagger, spread_ms: 0
 
 # Test-only keys for phone encryption and its blind index.

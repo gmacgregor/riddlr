@@ -1,7 +1,20 @@
 <Layouts.game flash={@flash} current_scope={@current_scope} theme={@theme}>
   <section class="rg-view" aria-labelledby="lobby-h">
     <div class="rg-wrap rg-lobby">
-      <div class="rg-lobby__clock">
+      <%!--
+        A guest cannot guess, so is not told to get ready. This sits outside
+        the clock column, which contains fixed descendants.
+      --%>
+      <p
+        :if={@current_scope}
+        id="lobby-ready"
+        class={["rg-lobby__ready", @going_live && "is-puff"]}
+        style={"--puff-ms: #{@puff_ms}ms"}
+        aria-live="assertive"
+      >
+        <span :if={@time_remaining in 0..5}>{GameCopy.Lobby.lobby_ready()}</span>
+      </p>
+      <div class="rg-lobby__clock" style={"--heat-delay: #{@heat_delay}s"}>
         <GameComponents.kicker
           number={@riddle.number}
           name={@riddle.name}
@@ -27,10 +40,6 @@
             )}
           </li>
         </ul>
-        <%!-- A guest cannot guess, so is not told to get ready. --%>
-        <p :if={@current_scope} id="lobby-ready" class="rg-lobby__ready" aria-live="assertive">
-          {if @time_remaining in 1..5, do: GameCopy.Lobby.lobby_ready()}
-        </p>
         <GameComponents.join_note current_scope={@current_scope} />
       </div>
 

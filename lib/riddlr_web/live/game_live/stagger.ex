@@ -2,10 +2,14 @@ defmodule RiddlrWeb.GameLive.Stagger do
   @moduledoc """
   Spreads out the page change every player makes at the same moment.
 
-  When a riddle goes live or ends, every Lobby or Play view hears the same
-  broadcast and moves to the next page. Moving all at once makes every view
-  mount the next page in the same instant. `navigate/2` instead waits a random
-  time, up to `:spread_ms` from config (default 1500), so the mounts spread out.
+  When a riddle ends, every Play view hears the same broadcast and moves to
+  Results. Moving all at once makes every view mount Results in the same
+  instant. `navigate/2` instead waits a random time, up to `:spread_ms` from
+  config (default 1500), so the mounts spread out.
+
+  Use it only where the wait costs a player nothing. The Lobby must not use it
+  when a riddle goes live: the solve clock is already running, so a player who
+  reached Play late would lose solve time.
 
   The view must handle the `{:stagger_navigate, path}` message it sends
   itself by calling `Phoenix.LiveView.push_navigate/2`. With `:spread_ms` at 0

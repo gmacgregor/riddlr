@@ -6,7 +6,13 @@ defmodule RiddlrWeb.GameLive.Lobby do
   alias Riddlr.Gameplay.Presence
   alias RiddlrWeb.GameComponents
   alias RiddlrWeb.GameCopy
-  alias RiddlrWeb.GameLive.Stagger
+
+  # How long the Lobby waits after the riddle goes live, so the "ready" puff
+  # can play before Play opens. The template passes it to game.css as
+  # --puff-ms, so the puff always lasts as long as the wait. Every Lobby waits
+  # the same time, not a random one: the solve clock is already running, and a
+  # player who reached Play later than the rest would lose solve time.
+  @puff_ms 380
 
   @typep refs :: %{String.t() => MapSet.t(String.t())}
 
@@ -45,7 +51,12 @@ defmodule RiddlrWeb.GameLive.Lobby do
              |> assign(:pending, [])
              |> assign(:flush_ref, nil)
              |> load_players()
-             |> assign(:time_remaining, time_until_game_starts)}
+             |> assign(:time_remaining, time_until_game_starts)
+             |> assign(:going_live, false)
+             |> assign(:puff_ms, @puff_ms)
+             # Set once: the clock's heat animation starts this many seconds
+             # from now (negative once it is under way) and runs for a minute.
+             |> assign(:heat_delay, time_until_game_starts - 60)}
         end
 
       {:error, :not_found} ->
@@ -82,14 +93,15 @@ defmodule RiddlrWeb.GameLive.Lobby do
   @impl true
   def handle_info({:riddle_live, riddle}, socket) do
     if riddle.id == socket.assigns.riddle.id do
-      {:noreply, Stagger.navigate(socket, ~p"/game/#{riddle.id}/play")}
+      Process.send_after(self(), :leave_for_play, @puff_ms)
+      {:noreply, assign(socket, :going_live, true)}
     else
       {:noreply, socket}
     end
   end
 
-  def handle_info({:stagger_navigate, path}, socket) do
-    {:noreply, push_navigate(socket, to: path)}
+  def handle_info(:leave_for_play, socket) do
+    {:noreply, push_navigate(socket, to: ~p"/game/#{socket.assigns.riddle.id}/play")}
   end
 
   # A full Lobby sends a diff for every join and leave, to every player in it.
