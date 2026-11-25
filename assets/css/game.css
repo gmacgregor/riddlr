@@ -2552,7 +2552,17 @@ select.rg-input option {
   align-items: center;
   gap: var(--space-2xs);
 }
+.rg-clockbar__status {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--space-2xs);
+  white-space: nowrap;
+}
 .rg-clockbar__label {
+  line-height: 1;
   font-family: var(--f-label);
   font-size: var(--step--1);
   font-weight: 500;
@@ -2562,8 +2572,10 @@ select.rg-input option {
   font-weight: 700;
 }
 .rg-clockbar__solved {
-  flex: 1 1 0;
   min-width: 0;
+  line-height: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: var(--step--1);
   color: var(--fg-muted);
 }
@@ -2716,17 +2728,80 @@ select.rg-input option {
   align-items: center;
   gap: 0.4em;
   justify-self: start;
-  padding: 0.15em 0.55em;
-  border-radius: 2px;
+  position: relative;
+  overflow: hidden;
+  padding: 0.2em 0.75em;
+  border-radius: 999px;
+  border: 0;
   background: var(--success);
   color: var(--on-accent);
   font-family: var(--f-label);
   font-size: var(--step--1);
-  font-weight: 500;
-  letter-spacing: 0.06em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
+  transform: rotate(-3deg);
+  box-shadow: 2px 3px 0 var(--shadow);
   --rg-icon-size: 1em;
+}
+.rg-msg__stamp::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -60%;
+  width: 40%;
+  background: linear-gradient(
+    105deg,
+    transparent,
+    color-mix(in srgb, white 55%, transparent),
+    transparent
+  );
+  transform: skewX(-20deg);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rg-msg__stamp {
+    animation: rg-stamp-pop 420ms var(--ease-out) both;
+  }
+  .rg-msg__stamp[data-place="1"]::after,
+  .rg-msg__stamp[data-place="2"]::after,
+  .rg-msg__stamp[data-place="3"]::after {
+    animation: rg-stamp-shine 2.8s ease-in-out 600ms infinite;
+  }
+}
+@keyframes rg-stamp-pop {
+  0% {
+    opacity: 0;
+    transform: rotate(-12deg) scale(1.8);
+  }
+  60% {
+    opacity: 1;
+    transform: rotate(-1deg) scale(0.92);
+  }
+  100% {
+    transform: rotate(-3deg) scale(1);
+  }
+}
+@keyframes rg-stamp-shine {
+  0%,
+  60% {
+    left: -60%;
+  }
+  100% {
+    left: 130%;
+  }
+}
+.rg-msg__stamp[data-place="1"] {
+  background: var(--medal-1);
+  color: var(--on-medal);
+}
+.rg-msg__stamp[data-place="2"] {
+  background: var(--medal-2);
+  color: var(--on-medal);
+}
+.rg-msg__stamp[data-place="3"] {
+  background: var(--medal-3);
+  color: var(--on-medal);
 }
 @media (prefers-reduced-motion: no-preference) {
   .rg-msg.is-solve {
@@ -2829,6 +2904,7 @@ select.rg-input option {
   }
 }
 .rg-stamp {
+  position: relative;
   display: grid;
   place-items: center;
   flex: none;
@@ -2836,21 +2912,75 @@ select.rg-input option {
   height: 72px;
   padding: 0 var(--space-2xs);
   border: var(--stroke) solid var(--fg);
-  border-radius: var(--wob-sm);
-  box-shadow: 2px 3px 0 var(--shadow);
-  background: var(--success);
-  color: var(--on-accent);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 4px transparent,
+    2px 3px 0 var(--shadow);
+  background: var(--surface-3);
+  color: var(--fg);
   font-family: var(--f-display);
   font-weight: 700;
   font-size: var(--display-m);
-  transform: rotate(-4deg);
+  transform: rotate(-8deg);
+}
+/* A dashed inner ring and a sparkle make it a sticker, not a label. */
+.rg-stamp::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 2px dashed currentColor;
+  border-radius: 50%;
+  opacity: 0.45;
+  pointer-events: none;
+}
+.rg-stamp::after {
+  content: "\2726";
+  position: absolute;
+  inset-block-start: -10px;
+  inset-inline-end: -6px;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: var(--fg);
+  pointer-events: none;
+}
+.rg-stamp[data-place="1"] {
+  background: var(--medal-1);
+  color: var(--on-medal);
+}
+.rg-stamp[data-place="2"] {
+  background: var(--medal-2);
+  color: var(--on-medal);
+}
+.rg-stamp[data-place="3"] {
+  background: var(--medal-3);
+  color: var(--on-medal);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rg-solved .rg-stamp {
+    animation: rg-stamp-slam 600ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+}
+@keyframes rg-stamp-slam {
+  from {
+    opacity: 0;
+    transform: scale(2.2) rotate(18deg);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-8deg);
+  }
 }
 .rg-stamp.is-none {
   background: var(--surface-3);
   color: var(--fg);
+  border-radius: var(--wob-sm);
   border-style: dashed;
   box-shadow: none;
   transform: rotate(3deg);
+}
+.rg-stamp.is-none::before,
+.rg-stamp.is-none::after {
+  content: none;
 }
 .rg-solved__text {
   display: grid;

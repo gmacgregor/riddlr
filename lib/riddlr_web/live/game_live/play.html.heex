@@ -3,11 +3,13 @@
     <div id="play-root" class={["rg-play", urgency(@time_remaining)]} phx-hook=".PlayFocus">
       <div class="rg-play__clock">
         <div class="rg-clockbar">
-          <span class="rg-live-dot" aria-hidden="true"></span>
-          <span class="rg-clockbar__label">Live</span>
-          <span id="play-solved" class="rg-clockbar__solved rg-nowrap">{GameCopy.solved_count(
-            @solved
-          )}</span>
+          <div class="rg-clockbar__status">
+            <span class="rg-live-dot" aria-hidden="true"></span>
+            <span class="rg-clockbar__label">Live</span>
+            <span id="play-solved" class="rg-clockbar__solved rg-nowrap">{GameCopy.solved_count(
+              @solved
+            )}</span>
+          </div>
           <time
             id="countdown-timer"
             class="rg-clockbar__time rg-nowrap"
@@ -83,7 +85,7 @@
                   do: GameCopy.Lobby.room_you(),
                   else: answer.username}
               </span>
-              <span :if={answer.correct} class="rg-msg__stamp">
+              <span :if={answer.correct} class="rg-msg__stamp" data-place={answer.placement}>
                 <GameComponents.icon name="check" /> {GameCopy.Play.feed_solved(answer.placement)}
               </span>
               <span :if={not answer.correct} class="rg-msg__text">{answer.text}</span>
@@ -131,7 +133,11 @@
           </p>
         </form>
         <div :if={@solve} id="solved-panel" class="rg-solved">
-          <span id="solved-stamp" class={["rg-stamp", @solve.points == 0 && "is-none"]}>
+          <span
+            id="solved-stamp"
+            class={["rg-stamp", @solve.points == 0 && "is-none"]}
+            data-place={@solve.placement}
+          >
             {String.upcase(GameCopy.ordinal(@solve.placement))}
           </span>
           <div class="rg-solved__text">

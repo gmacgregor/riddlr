@@ -126,6 +126,7 @@ defmodule RiddlrWeb.GameCopy.Results do
   def you_card(%{placement: placement, points: points}, _joined?) do
     %{
       stamp: placement |> ordinal() |> String.upcase(),
+      place: placement,
       none?: points == 0,
       title: if(placement == 1, do: "You won it", else: "You placed #{ordinal(placement)}"),
       sub:

@@ -58,9 +58,9 @@ defmodule RiddlrWeb.GameCopy.Play do
 
   @doc "The solved panel's title, given the player's place and points."
   @spec solved_title(pos_integer(), non_neg_integer()) :: String.t()
-  def solved_title(1, _points), do: "First! Nobody was faster."
-  def solved_title(_placement, 0), do: "Cracked it, but just off the board."
-  def solved_title(placement, _points), do: "Cracked it. #{ordinal(placement)} place."
+  def solved_title(1, _points), do: "Ta-da! First! Nobody was faster."
+  def solved_title(_placement, 0), do: "Cracked it! Just off the board, though."
+  def solved_title(placement, _points), do: "Boom, cracked it! #{ordinal(placement)} place."
 
   @doc """
   The solved panel's line under the title, given the points and the seconds

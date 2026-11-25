@@ -43,7 +43,7 @@
       </p>
       <GameComponents.join_note current_scope={@current_scope} />
       <div :if={@you} id="res-you" class="rg-you">
-        <span class={["rg-stamp", @you.none? && "is-none"]}>{@you.stamp}</span>
+        <span class={["rg-stamp", @you.none? && "is-none"]} data-place={Map.get(@you, :place)}>{@you.stamp}</span>
         <span class="rg-you__text">
           <span class="rg-you__t">{@you.title}</span>
           <span class="rg-you__s">{@you.sub}</span>
@@ -220,7 +220,7 @@
                   do: GameCopy.Lobby.room_you(),
                   else: msg.username}
               </span>
-              <span :if={msg.correct} class="rg-msg__stamp">
+              <span :if={msg.correct} class="rg-msg__stamp" data-place={msg.placement}>
                 <GameComponents.icon name="check" /> {GameCopy.Play.feed_solved(msg.placement)}
               </span>
               <span class="rg-msg__text">{msg.text}</span>
