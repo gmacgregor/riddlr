@@ -11,31 +11,37 @@ defmodule RiddlrWeb.GameComponents do
 
   alias RiddlrWeb.GameCopy
 
-  @tones ~w(variant-1 variant-2 variant-3 variant-4 variant-5 variant-6)
+  @tones for n <- 1..12, do: "variant-#{n}"
+
+  # The tones `tone/2` gives other players. variant-1 stays the viewer's own;
+  # variant-6 and variant-8 look too close to variant-4 and variant-2 to tell apart.
+  @other_tones ~w(variant-2 variant-3 variant-4 variant-5 variant-7 variant-9 variant-10 variant-11 variant-12)
 
   @typedoc """
-  A tile tone, `"variant-1"` to `"variant-6"`. Each one maps to a `data-tone`
-  rule in `game.css` that reads `--tone-N`, so the colour mode sets the colours.
-  The v9 design names them:
+  A tile tone, `"variant-1"` to `"variant-12"`. Each one maps to a `data-tone`
+  rule in `game.css` that reads `--tone-N`, so the colour mode sets the colours:
 
-    * `variant-1` - hi, the highlighter (always the viewer's own tile)
-    * `variant-2` - mint
-    * `variant-3` - sky
-    * `variant-4` - rose
+    * `variant-1` - the highlighter (always the viewer's own tile)
+    * `variant-2` - green
+    * `variant-3` - orange
+    * `variant-4` - red
     * `variant-5` - paper: the page surface with ink text
-    * `variant-6` - red
-
-  Tones 7 to 9 exist in `themes.css` too, but only as page fills (hero,
-  timeline markers, practice note). Tiles never use them.
+    * `variant-6` - urgent red
+    * `variant-7` - violet
+    * `variant-8` - mint
+    * `variant-9` - blue
+    * `variant-10` - sage
+    * `variant-11` - oat
+    * `variant-12` - lilac
   """
   @type tone :: String.t()
 
   @doc """
   Picks a tone for a name.
 
-  Sums the name's char codes and takes the result mod the number of tones,
-  so the same name always gets the same tone. Pass the current user's name
-  as `me` to give that player `"variant-1"`.
+  Hashes the name into the other-player tones, so the same name always gets
+  the same tone. Only the current user gets `"variant-1"`: pass their name
+  as `me`.
   """
   @spec tone(String.t(), String.t() | nil) :: tone()
   def tone(name, me \\ nil)
@@ -43,8 +49,7 @@ defmodule RiddlrWeb.GameComponents do
   def tone(name, name) when is_binary(name), do: "variant-1"
 
   def tone(name, _me) when is_binary(name) do
-    sum = name |> String.to_charlist() |> Enum.sum()
-    Enum.at(@tones, rem(sum, length(@tones)))
+    Enum.at(@other_tones, :erlang.phash2(name, length(@other_tones)))
   end
 
   @doc """

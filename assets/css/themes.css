@@ -43,8 +43,8 @@
      --info-text           neutral status text (margin notes, times)
      --live                "live now" dot
      --tone-N, --on-tone-N tile / marker variant N fill and its text. Tones
-                           1-6 are tiles (variant-1 is the accent, variant-5
-                           the paper tile); 7-9 are page fills only.
+                           1-12 are tiles (variant-1 is the accent, variant-5
+                           the paper tile); 7-9 also fill page parts.
      --tape-N              strips of tape on notes
      --medal-N, --on-medal 1st, 2nd and 3rd place, and text on them
      --rosette-red, -white, -blue  the prize rosettes on the Standings note
@@ -199,6 +199,9 @@
   --tone-7: #a794ee;
   --tone-8: #5cc487;
   --tone-9: #9bbcf0;
+  --tone-10: var(--palette-sage);
+  --tone-11: var(--palette-oat);
+  --tone-12: var(--palette-lilac);
   --on-tone-1: var(--on-accent);
   --on-tone-2: var(--on-accent);
   --on-tone-3: var(--on-accent);
@@ -208,6 +211,9 @@
   --on-tone-7: var(--fg);
   --on-tone-8: var(--fg);
   --on-tone-9: var(--fg);
+  --on-tone-10: var(--fg);
+  --on-tone-11: var(--fg);
+  --on-tone-12: var(--fg);
 
   --tape-1: color-mix(in srgb, var(--action) 80%, transparent);
   --tape-2: rgb(110 85 215 / 0.75);
@@ -282,6 +288,9 @@
   --tone-7: #5645b5;
   --tone-8: #1f7d4d;
   --tone-9: #2c4f9c;
+  --tone-10: #5d6b3a;
+  --tone-11: #7a5a45;
+  --tone-12: #6a4a7d;
   --on-tone-1: var(--on-accent);
   --on-tone-2: var(--on-accent);
   --on-tone-3: #f5f7fb;
@@ -291,6 +300,9 @@
   --on-tone-7: #f5f7fb;
   --on-tone-8: #f5f7fb;
   --on-tone-9: #f5f7fb;
+  --on-tone-10: #f5f7fb;
+  --on-tone-11: #f5f7fb;
+  --on-tone-12: #f5f7fb;
 
   --tape-1: color-mix(in srgb, var(--action) 70%, transparent);
   --tape-2: rgb(150 125 240 / 0.75);

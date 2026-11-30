@@ -7,11 +7,17 @@ defmodule RiddlrWeb.GameComponentsTest do
   alias RiddlrWeb.GameCopy
 
   describe "tone/1" do
-    test "picks a tone from the sum of the name's char codes" do
-      # "ab" = 97 + 98 = 195, 195 mod 6 = 3 -> variant-4
-      assert GameComponents.tone("ab") == "variant-4"
-      # "a" = 97, 97 mod 6 = 1 -> variant-2
-      assert GameComponents.tone("a") == "variant-2"
+    @others ~w(variant-2 variant-3 variant-4 variant-5 variant-7 variant-9 variant-10 variant-11 variant-12)
+
+    test "never gives another player the viewer's variant-1" do
+      for n <- 1..500 do
+        assert GameComponents.tone("player#{n}") in @others
+      end
+    end
+
+    test "spreads names across every other-player tone" do
+      tones = for n <- 1..500, uniq: true, do: GameComponents.tone("player#{n}")
+      assert Enum.sort(tones) == Enum.sort(@others)
     end
 
     test "gives the same tone every time for a name" do
@@ -19,10 +25,9 @@ defmodule RiddlrWeb.GameComponentsTest do
     end
 
     test "always gives the current user variant-1" do
-      # "a" alone is variant-2; as the current user it is variant-1.
       assert GameComponents.tone("a", "a") == "variant-1"
-      assert GameComponents.tone("a", "b") == "variant-2"
-      assert GameComponents.tone("a", nil) == "variant-2"
+      assert GameComponents.tone("a", "b") == GameComponents.tone("a")
+      assert GameComponents.tone("a", nil) == GameComponents.tone("a")
     end
   end
 
@@ -54,7 +59,7 @@ defmodule RiddlrWeb.GameComponentsTest do
     end
 
     test "renders each tile tone as its data-tone" do
-      for n <- 1..6 do
+      for n <- 1..12 do
         tone = "variant-#{n}"
         html = render_component(&GameComponents.tile/1, initial: "G", tone: tone)
         assert html =~ ~s(data-tone="#{tone}")

@@ -250,6 +250,30 @@ body {
   background: var(--tone-6);
   color: var(--on-tone-6);
 }
+.rg-tile[data-tone="variant-7"] {
+  background: var(--tone-7);
+  color: var(--on-tone-7);
+}
+.rg-tile[data-tone="variant-8"] {
+  background: var(--tone-8);
+  color: var(--on-tone-8);
+}
+.rg-tile[data-tone="variant-9"] {
+  background: var(--tone-9);
+  color: var(--on-tone-9);
+}
+.rg-tile[data-tone="variant-10"] {
+  background: var(--tone-10);
+  color: var(--on-tone-10);
+}
+.rg-tile[data-tone="variant-11"] {
+  background: var(--tone-11);
+  color: var(--on-tone-11);
+}
+.rg-tile[data-tone="variant-12"] {
+  background: var(--tone-12);
+  color: var(--on-tone-12);
+}
 .rg-tile__n {
   position: absolute;
   top: 0.2em;
