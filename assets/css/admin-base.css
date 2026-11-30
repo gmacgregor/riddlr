@@ -12,6 +12,7 @@
 /* ───────────────── Page ───────────────── */
 html,
 body {
+  margin: 0;
   background: var(--surface);
   color: var(--fg);
 }
