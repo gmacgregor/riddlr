@@ -130,7 +130,7 @@ defmodule RiddlrWeb.Admin.RiddleLive.FormComponentTest do
       }
     end
 
-    test "lists only current and upcoming seasons, with no blank option", %{
+    test "lists current and upcoming seasons after a blank Select option", %{
       conn: conn,
       admin: admin,
       past: past,
@@ -142,7 +142,7 @@ defmodule RiddlrWeb.Admin.RiddleLive.FormComponentTest do
       assert has_element?(live, ~s(#{@season_select} option[value="#{current.id}"]))
       assert has_element?(live, ~s(#{@season_select} option[value="#{upcoming.id}"]))
       refute has_element?(live, ~s(#{@season_select} option[value="#{past.id}"]))
-      refute has_element?(live, ~s(#{@season_select} option[value=""]))
+      assert has_element?(live, ~s(#{@season_select} option[value=""]), "Select")
     end
 
     test "a new riddle starts in the current season", %{
@@ -193,10 +193,11 @@ defmodule RiddlrWeb.Admin.RiddleLive.FormComponentTest do
                upcoming.id
     end
 
-    test "shows a past season as text, not a dropdown", %{
+    test "a draft in a past season keeps it selected and can pick another", %{
       conn: conn,
       admin: admin,
-      past: past
+      past: past,
+      current: current
     } do
       # Filed in May while May was current; today it is past.
       Riddlr.Clock.Frozen.freeze(~U[2030-05-15 12:00:00Z])
@@ -205,8 +206,44 @@ defmodule RiddlrWeb.Admin.RiddleLive.FormComponentTest do
 
       {:ok, live, _html} = conn |> log_in_user(admin) |> live(~p"/admin/riddles/#{riddle}/edit")
 
-      assert has_element?(live, "#riddle-season-past", past.name)
+      assert has_element?(live, ~s(#{@season_select} option[value="#{past.id}"][selected]))
+
+      live
+      |> form("#riddle-form", riddle: %{season_id: current.id})
+      |> render_submit()
+
+      assert Riddlr.Repo.reload(riddle).season_id == current.id
+    end
+
+    test "a riddle that has gone live shows its season as text", %{
+      conn: conn,
+      admin: admin,
+      current: current
+    } do
+      riddle =
+        GamesFixtures.riddle_fixture(%{
+          season_id: current.id,
+          publish_status: "published",
+          play_status: "completed",
+          live_date: ~U[2030-06-10 16:00:00Z]
+        })
+
+      {:ok, live, _html} = conn |> log_in_user(admin) |> live(~p"/admin/riddles/#{riddle}/edit")
+
+      assert has_element?(live, "#riddle-season-locked", current.name)
       refute has_element?(live, @season_select)
+    end
+
+    test "saves a draft with no season", %{conn: conn, admin: admin, current: current} do
+      riddle = GamesFixtures.riddle_fixture(%{season_id: current.id})
+
+      {:ok, live, _html} = conn |> log_in_user(admin) |> live(~p"/admin/riddles/#{riddle}/edit")
+
+      live
+      |> form("#riddle-form", riddle: %{season_id: ""})
+      |> render_submit()
+
+      assert Riddlr.Repo.reload(riddle).season_id == nil
     end
 
     test "says so when the Season follows the Live date", %{
@@ -291,6 +328,21 @@ defmodule RiddlrWeb.Admin.RiddleLive.FormComponentTest do
   end
 
   describe "Season, with no current or upcoming season" do
+    test "a draft in a past season can drop it", %{conn: conn, admin: admin} do
+      Riddlr.Clock.Frozen.freeze(~U[2030-05-15 12:00:00Z])
+      past = GamesFixtures.season_fixture(%{starts_on: ~D[2030-05-01], ends_on: ~D[2030-05-31]})
+      riddle = GamesFixtures.riddle_fixture(%{season_id: past.id})
+      Riddlr.Clock.Frozen.freeze(~U[2030-06-15 12:00:00Z])
+
+      {:ok, live, _html} = conn |> log_in_user(admin) |> live(~p"/admin/riddles/#{riddle}/edit")
+
+      live
+      |> form("#riddle-form", riddle: %{season_id: ""})
+      |> render_submit()
+
+      assert Riddlr.Repo.reload(riddle).season_id == nil
+    end
+
     test "sends the editor to create a season first", %{conn: conn, admin: admin} do
       {:ok, live, _html} = conn |> log_in_user(admin) |> live(~p"/admin/riddles/new")
 

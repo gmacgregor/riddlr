@@ -147,31 +147,38 @@ past at once. A season can be deleted only while no riddle belongs to it.
 
 ### Riddles and seasons
 
-Every riddle belongs to one season from the moment it is created, drafts
-included. Practice riddles belong to none. The admin riddles list shows each
-riddle's season.
+A published riddle belongs to one season. A draft belongs to one season or
+none, so a draft left over from a past season can wait for a later one.
+Practice riddles belong to none. The admin riddles list shows each riddle's
+season, or "—" for none.
 
-The riddle form offers only the current and upcoming seasons, with no blank
-choice, so an editor can file a draft under a season that has not started.
-A new riddle starts in the season holding its Live date, or else the current
-season, or else the soonest upcoming one. A riddle in a past season shows its
-season as text and cannot pick another. With no current or upcoming season,
-the form asks the editor to create a season first.
+The riddle form offers the current and upcoming seasons after a blank
+"Select" choice, which only a draft may save. An editor can file a draft
+under a season that has not started. A draft already in a past season also
+lists that season, picked, until the editor picks another. A new riddle
+starts in the season holding its Live date, or else the current season, or
+else the soonest upcoming one. Once a riddle has gone live (live, completed
+or archived), the form shows its season as text and it cannot change. With
+no current or upcoming season, the form asks the editor to create a season
+first, though a draft in a past season can still drop it.
 
 A save keeps a riddle's season in step with its Live date. It picks the
 season in this order:
 
 1. If the editor changed the season in this save, keep it.
-2. Otherwise, if the editor changed the Live date and the new date falls in
-   a current or upcoming season, move the riddle to that season. The form
+2. Otherwise, if the editor changed the Live date, the riddle has not gone
+   live, and the new date falls in a current or upcoming season, move the
+   riddle to that season. The form
    says "Moved to <season> to match Live date".
 3. Otherwise, keep the season. A draft with an old or placeholder Live date
    outside every current and upcoming season stays where it is.
 
 Then the system refuses the save when:
 
-- the season it sets is past. A riddle already in a past season keeps it,
-  and cannot move to another season, by picking one or by Live date;
+- the season it sets is past. A riddle that has not gone live may leave a
+  past season, by picking another or by Live date;
+- the save changes the season of a riddle that has gone live;
+- the riddle will be published after the save and has no season;
 - the riddle will be published after the save, the save publishes it or
   changes its Live date or season, and the Live date falls outside its
   season. This covers Schedule, Reschedule and plain edits of a published

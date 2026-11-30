@@ -170,13 +170,14 @@ defmodule Riddlr.GamesTest do
       assert %{answers: ["all answers must be non-empty strings"]} = errors_on(changeset)
     end
 
-    test "create_riddle/1 refuses a riddle with no season" do
+    test "create_riddle/1 refuses a published riddle with no season" do
       attrs = %{
         name: "Test",
         description: "Test",
         answers: ["answer"],
         solve_time: 60,
-        category_id: get_test_category().id
+        category_id: get_test_category().id,
+        publish_status: "published"
       }
 
       assert {:error, changeset} = Games.create_riddle(system_scope(), attrs)

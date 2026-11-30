@@ -13,18 +13,22 @@ defmodule Riddlr.Games.RiddleSeason do
        already be the riddle's Season.
     3. Otherwise, keep the Season the riddle has.
 
+  A riddle that has gone live (live, completed or archived) keeps its
+  Season: step 2 never moves it, and the save can't change it.
+
   Then it checks the result:
 
-    * A Season the save sets must be current or upcoming. A riddle already
-      in a past Season keeps it and can't change it.
-    * A riddle that will be published after the save must have its Live date
-      inside its Season. Only a save that publishes the riddle, or changes
-      its Live date or Season, is checked.
+    * A Season the save sets must be current or upcoming. A riddle that has
+      not gone live may leave a past Season, and may have no Season.
+    * A riddle that will be published after the save must have a Season, and
+      its Live date must fall inside it. The Live date check runs only on a
+      save that publishes the riddle, or changes its Live date or Season.
   """
 
   import Ecto.Changeset
   import Ecto.Query, warn: false
 
+  alias Riddlr.Games.Riddle
   alias Riddlr.Games.Season
   alias Riddlr.Repo
 
@@ -38,19 +42,26 @@ defmodule Riddlr.Games.RiddleSeason do
     |> validate_picked_season(now)
     |> follow_live_date(now)
     |> validate_live_date_in_season()
+    |> validate_published_has_season()
+  end
+
+  # A draft may have no Season; a riddle that will be published must have one.
+  @spec validate_published_has_season(Ecto.Changeset.t()) :: Ecto.Changeset.t()
+  defp validate_published_has_season(changeset) do
+    if get_field(changeset, :publish_status) == "published",
+      do: validate_required(changeset, :season_id),
+      else: changeset
   end
 
   # A Season the save sets outright must be current or upcoming, and a riddle
-  # in a past Season stays there.
+  # that has gone live keeps its Season.
   @spec validate_picked_season(Ecto.Changeset.t(), DateTime.t()) :: Ecto.Changeset.t()
   defp validate_picked_season(changeset, now) do
     case fetch_change(changeset, :season_id) do
       {:ok, season_id} ->
         cond do
-          past = past_season(stored_season_id(changeset), now) ->
-            add_error(changeset, :season_id, "can't change: %{season} is a past season",
-              season: past.name
-            )
+          played?(changeset) ->
+            add_error(changeset, :season_id, "can't change: the riddle has gone live")
 
           past_season(season_id, now) ->
             add_error(changeset, :season_id, "is a past season; pick a current or upcoming one")
@@ -64,11 +75,13 @@ defmodule Riddlr.Games.RiddleSeason do
     end
   end
 
-  # The Season the riddle is in before the save; nil for a new riddle. Read
-  # from `data`, not `get_field/2`, which would return the Season this save
-  # sets.
-  @spec stored_season_id(Ecto.Changeset.t()) :: integer() | nil
-  defp stored_season_id(changeset), do: changeset.data.season_id
+  # A saved riddle that had gone live, or that this save sends live. A new
+  # riddle has no Season to keep.
+  @spec played?(Ecto.Changeset.t()) :: boolean()
+  defp played?(%Ecto.Changeset{data: %Riddle{id: nil}}), do: false
+
+  defp played?(changeset),
+    do: Enum.any?([changeset.data, apply_changes(changeset)], &Riddle.played?/1)
 
   # The Season with `season_id`, if it is past at `now`.
   @spec past_season(integer() | nil, DateTime.t()) :: Season.t() | nil
@@ -79,29 +92,19 @@ defmodule Riddlr.Games.RiddleSeason do
     end
   end
 
-  # A missing `season_id` is left to the riddle changeset's required check.
+  # A draft may have no Season.
   @spec get_season(integer() | nil) :: Season.t() | nil
   defp get_season(nil), do: nil
   defp get_season(season_id), do: Repo.get(Season, season_id)
 
-  # A riddle in a past Season can't follow its Live date out of it.
+  # A riddle that has gone live doesn't follow its Live date.
   @spec follow_live_date(Ecto.Changeset.t(), DateTime.t()) :: Ecto.Changeset.t()
   defp follow_live_date(changeset, now) do
     with false <- changed?(changeset, :season_id),
+         false <- played?(changeset),
          %DateTime{} = live_date <- get_change(changeset, :live_date),
          %Season{id: season_id} <- open_season_holding(live_date, now) do
-      case past_season(stored_season_id(changeset), now) do
-        nil ->
-          put_change(changeset, :season_id, season_id)
-
-        past ->
-          add_error(
-            changeset,
-            :live_date,
-            "would move this riddle out of %{season}, a past season",
-            season: past.name
-          )
-      end
+      put_change(changeset, :season_id, season_id)
     else
       _ -> changeset
     end

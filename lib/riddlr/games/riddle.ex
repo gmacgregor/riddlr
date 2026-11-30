@@ -110,6 +110,13 @@ defmodule Riddlr.Games.Riddle do
     timestamps(type: :utc_datetime)
   end
 
+  @doc """
+  Whether the riddle has gone live: its play status is live, completed or
+  archived. A riddle that has gone live keeps its Season.
+  """
+  @spec played?(t()) :: boolean()
+  def played?(%__MODULE__{play_status: status}), do: status in ~w(live completed archived)
+
   @doc false
   @spec changeset(t() | Ecto.Changeset.t(), map()) :: Ecto.Changeset.t()
   def changeset(riddle, attrs) do
@@ -134,7 +141,7 @@ defmodule Riddlr.Games.Riddle do
       :ready_before_seconds
     ])
     |> cast_answers(attrs)
-    |> validate_required([:name, :description, :answers, :solve_time, :category_id, :season_id])
+    |> validate_required([:name, :description, :answers, :solve_time, :category_id])
     |> validate_answers()
     |> foreign_key_constraint(:category_id)
     |> foreign_key_constraint(:season_id)

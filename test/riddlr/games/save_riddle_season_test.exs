@@ -220,6 +220,20 @@ defmodule Riddlr.Games.SaveRiddleSeasonTest do
     end
   end
 
+  describe "no Season" do
+    test "a draft saves without one" do
+      assert {:ok, riddle} = Games.create_riddle(system_scope(), riddle_attrs(%{season_id: nil}))
+      assert riddle.season_id == nil
+    end
+
+    test "a riddle can't be published without one" do
+      attrs = riddle_attrs(%{season_id: nil, publish_status: "published"})
+
+      assert {:error, changeset} = Games.create_riddle(system_scope(), attrs)
+      assert %{season_id: ["can't be blank"]} = errors_on(changeset)
+    end
+  end
+
   describe "a past Season" do
     test "takes no new riddles", %{may: may} do
       attrs = %{
@@ -247,30 +261,78 @@ defmodule Riddlr.Games.SaveRiddleSeasonTest do
       %{riddle: riddle}
     end
 
-    test "can't be moved to another Season", %{riddle: riddle, june: june, may: may} do
-      assert {:error, changeset} =
-               Games.save_riddle(system_scope(), riddle, %{"season_id" => june.id})
-
-      assert %{season_id: ["can't change: May is a past season"]} = errors_on(changeset)
-      assert Repo.reload(riddle).season_id == may.id
+    test "can move to a current or upcoming Season", %{riddle: riddle, june: june} do
+      assert {:ok, saved} = Games.save_riddle(system_scope(), riddle, %{"season_id" => june.id})
+      assert saved.season_id == june.id
     end
 
-    test "can't follow its Live date into another Season", %{riddle: riddle, may: may} do
-      assert {:error, changeset} =
+    test "can follow its Live date into another Season", %{riddle: riddle, june: june} do
+      assert {:ok, saved} =
                Games.save_riddle(system_scope(), riddle, %{
                  "live_date" => ~U[2030-06-20 12:00:00Z]
                })
 
-      assert %{live_date: ["would move this riddle out of May, a past season"]} =
-               errors_on(changeset)
+      assert saved.season_id == june.id
+    end
 
-      assert Repo.reload(riddle).season_id == may.id
+    test "can leave its Season for none", %{riddle: riddle} do
+      assert {:ok, saved} = Games.save_riddle(system_scope(), riddle, %{"season_id" => nil})
+      assert saved.season_id == nil
     end
 
     test "keeps its Season on other edits", %{riddle: riddle, may: may} do
       assert {:ok, saved} = Games.save_riddle(system_scope(), riddle, %{"name" => "Renamed"})
       assert saved.season_id == may.id
     end
+  end
+
+  describe "a riddle that has gone live" do
+    for status <- ~w(live completed archived) do
+      test "can't change Season when #{status}", %{june: june, july: july} do
+        riddle =
+          riddle_fixture(%{
+            season_id: june.id,
+            publish_status: "published",
+            play_status: unquote(status),
+            live_date: ~U[2030-06-10 12:00:00Z]
+          })
+
+        assert {:error, changeset} =
+                 Games.save_riddle(system_scope(), riddle, %{"season_id" => july.id})
+
+        assert %{season_id: ["can't change: the riddle has gone live"]} = errors_on(changeset)
+        assert Repo.reload(riddle).season_id == june.id
+      end
+    end
+  end
+
+  describe "a save that sends the riddle live" do
+    test "can't change its Season", %{june: june, july: july} do
+      riddle =
+        riddle_fixture(%{
+          season_id: june.id,
+          publish_status: "published",
+          play_status: "ready",
+          live_date: ~U[2030-06-10 12:00:00Z]
+        })
+
+      assert {:error, changeset} =
+               Games.save_riddle(system_scope(), riddle, %{
+                 "play_status" => "live",
+                 "season_id" => july.id
+               })
+
+      assert %{season_id: ["can't change: the riddle has gone live"]} = errors_on(changeset)
+    end
+  end
+
+  defp riddle_attrs(attrs) do
+    Enum.into(attrs, %{
+      name: unique_riddle_name(),
+      description: "What has keys but no locks?",
+      answers: ["keyboard"],
+      category_id: category_fixture().id
+    })
   end
 
   defp scheduled_in(season, live_date) do

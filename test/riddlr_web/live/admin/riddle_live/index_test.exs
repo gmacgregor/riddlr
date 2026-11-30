@@ -242,6 +242,16 @@ defmodule RiddlrWeb.Admin.RiddleLive.IndexTest do
 
       assert has_element?(view, "#riddles-#{riddle.id} [data-role=season]", "Spring Fling")
     end
+
+    test "shows a dash for a riddle with no season", %{conn: conn, admin: admin} do
+      riddle = GamesFixtures.riddle_fixture()
+      riddle |> Ecto.Changeset.change(season_id: nil) |> Riddlr.Repo.update!()
+
+      conn = log_in_user(conn, admin)
+      {:ok, view, _html} = live(conn, ~p"/admin/riddles?status=draft")
+
+      assert has_element?(view, "#riddles-#{riddle.id} [data-role=season]", "—")
+    end
   end
 
   describe "index page play_status display" do

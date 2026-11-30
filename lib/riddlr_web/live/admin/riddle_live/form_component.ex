@@ -153,20 +153,20 @@ defmodule RiddlrWeb.Admin.RiddleLive.FormComponent do
     """
   end
 
-  # A riddle in a past season keeps it, so the season shows as text. With no
-  # current or upcoming season there is nothing to pick, so the editor is sent
-  # to make one. Otherwise the editor picks from the current and upcoming
-  # seasons, with no blank option.
+  # A riddle that has gone live keeps its season, so the season shows as
+  # text. With no current or upcoming season there is nothing to pick, so the
+  # editor is sent to make one. Otherwise the editor picks from the current
+  # and upcoming seasons, or Select for none, which only a draft may save.
   attr :field, Phoenix.HTML.FormField, required: true
   attr :season, :any, required: true, doc: "a `season_choice()`, from `season_choice/2`"
 
-  defp season_field(%{season: {:past, season}} = assigns) do
+  defp season_field(%{season: {:locked, season}} = assigns) do
     assigns = assign(assigns, :season, season)
 
     ~H"""
     <div class="rg-field">
       <span class="rg-field__label">Season</span>
-      <p id="riddle-season-past">{@season.name} (past)</p>
+      <p id="riddle-season-locked">{@season.name}</p>
     </div>
     """
   end
@@ -187,7 +187,13 @@ defmodule RiddlrWeb.Admin.RiddleLive.FormComponent do
     assigns = assign(assigns, :options, options)
 
     ~H"""
-    <.input field={@field} type="select" label="Season" options={@options} required />
+    <.input
+      field={@field}
+      type="select"
+      label="Season"
+      prompt="Select"
+      options={@options}
+    />
     """
   end
 
@@ -363,20 +369,28 @@ defmodule RiddlrWeb.Admin.RiddleLive.FormComponent do
   defp follow_live_date(params, _target, _assigns), do: params
 
   @typep season_choice ::
-           {:past, Season.t()} | :none | {:pick, [{String.t(), integer()}]}
+           {:locked, Season.t()} | :none | {:pick, [{String.t(), integer()}]}
 
+  # A riddle that has gone live keeps its season. A draft in a past season
+  # may leave it, so the past season stays in the list, picked, until the
+  # editor picks another.
   @spec season_choice(Riddle.t(), [Season.t()]) :: season_choice()
-  defp season_choice(%Riddle{season: %Season{} = season}, seasons) do
-    if Games.season_status(season) == :past,
-      do: {:past, season},
-      else: pick(seasons)
+  defp season_choice(%Riddle{season: %Season{} = season} = riddle, seasons) do
+    cond do
+      Games.riddle_played?(riddle) -> {:locked, season}
+      Games.season_status(season) == :past -> pick(seasons, [past_option(season)])
+      true -> pick(seasons, [])
+    end
   end
 
-  defp season_choice(%Riddle{}, seasons), do: pick(seasons)
+  defp season_choice(%Riddle{}, seasons), do: pick(seasons, [])
 
-  @spec pick([Season.t()]) :: season_choice()
-  defp pick([]), do: :none
-  defp pick(seasons), do: {:pick, Enum.map(seasons, &{&1.name, &1.id})}
+  @spec pick([Season.t()], [{String.t(), integer()}]) :: season_choice()
+  defp pick([], []), do: :none
+  defp pick(seasons, extra), do: {:pick, extra ++ Enum.map(seasons, &{&1.name, &1.id})}
+
+  @spec past_option(Season.t()) :: {String.t(), integer()}
+  defp past_option(season), do: {"#{season.name} (past)", season.id}
 
   # Convert live_date from EST/EDT to UTC
   defp convert_live_date_param(params) do

@@ -673,6 +673,13 @@ defmodule Riddlr.Games do
   def season_status(%Season{} = season), do: Season.status(season, Riddlr.Clock.utc_now())
 
   @doc """
+  Whether the riddle has gone live, so its season can no longer change. See
+  `Riddlr.Games.Riddle.played?/1`.
+  """
+  @spec riddle_played?(Riddle.t()) :: boolean()
+  defdelegate riddle_played?(riddle), to: Riddle, as: :played?
+
+  @doc """
   The day fields an edit may not change now. See
   `Riddlr.Games.Season.locked_dates/2`.
   """
