@@ -15,7 +15,9 @@ defmodule RiddlrWeb.Layouts do
   # and other static content.
   embed_templates "layouts/*"
 
-  @description "Kriddle is undoubtedly the internet’s favourite multiplayer riddle game. You’ve got to think fast and type fast to win points and show off your riddle-solving skills. Take a break from the hellscape of social media and join the fun. Play Kriddle with your friends and family, or challenge strangers to see who can solve riddles the fastest!"
+  @short_description "Kriddle is the internet’s favourite multiplayer riddle game. Think fast, type fast, win points and show off your riddle-solving skills."
+
+  @description "#{@short_description} Take a break from the hellscape of social media and join the fun. Play Kriddle with your friends and family, or challenge strangers to see who can solve riddles the fastest!"
 
   @doc """
   Returns the site description, used by the meta description tag and the
@@ -23,6 +25,72 @@ defmodule RiddlrWeb.Layouts do
   """
   @spec description() :: String.t()
   def description, do: @description
+
+  @doc """
+  Returns the short site description for link previews. Social apps cut
+  text at about 150 to 200 characters, so `description/0` is too long.
+  """
+  @spec short_description() :: String.t()
+  def short_description, do: @short_description
+
+  @doc """
+  Renders the Open Graph and Twitter card tags that social apps read to build
+  a link preview: title, short text and a 1200×630 card image.
+
+  Apps fetch the image from their own servers, so its URL must be absolute.
+  The page URL drops the query string, so tracking tags do not split one
+  page into many.
+  X reads `og:*` for the title, text and image, so it needs only the card
+  type and the image alt text.
+
+  ## Examples
+
+      <.social_meta title={assigns[:page_title]} conn={assigns[:conn]} />
+  """
+  attr :title, :string, default: nil, doc: "the page title; the brand when nil"
+
+  attr :conn, Plug.Conn,
+    default: nil,
+    doc: "the request, for the page URL; no URL tags when nil"
+
+  # The card image, priv/static/images/og-image.png, is a screenshot of
+  # og-image.svg next to it. Rebuild it after an edit with:
+  #
+  #   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  #     --headless --hide-scrollbars --window-size=1200,630 \
+  #     --virtual-time-budget=5000 \
+  #     --screenshot=priv/static/images/og-image.png \
+  #     priv/static/images/og-image.svg
+  @spec social_meta(map()) :: Phoenix.LiveView.Rendered.t()
+  def social_meta(assigns) do
+    brand = GameCopy.brand()
+
+    assigns =
+      assigns
+      |> assign(:brand, brand)
+      |> assign(:title, assigns.title || brand)
+      |> assign(:url, assigns.conn && Phoenix.Controller.current_url(assigns.conn, %{}))
+      |> assign(:description, @short_description)
+      |> assign(:image, url(~p"/images/og-image.png"))
+      |> assign(:image_alt, "#{brand}: the multiplayer riddle game")
+
+    ~H"""
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={@brand} />
+    <meta property="og:locale" content="en_CA" />
+    <meta property="og:title" content={@title} />
+    <meta :if={@url} property="og:url" content={@url} />
+    <link :if={@url} rel="canonical" href={@url} />
+    <meta property="og:description" content={@description} />
+    <meta property="og:image" content={@image} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={@image_alt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image:alt" content={@image_alt} />
+    """
+  end
 
   @doc """
   Renders a JSON-LD script tag that tells search engines what Kriddle is:
