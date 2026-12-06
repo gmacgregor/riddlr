@@ -218,13 +218,171 @@ defmodule RiddlrWeb.Layouts do
         <.theme_switch theme={@theme} />
         <.topbar_account current_scope={@current_scope} />
       </div>
+      <.winter />
     </header>
     """
   end
 
+  # Winter dress for the topbar: a lumpy snow cap along its bottom edge,
+  # icicles and a sagging string of Christmas lights hung under it. All three
+  # repeat across the page. They hang over the top of it, in a layer under
+  # `main`, so the page (a rosette, a card) paints over them. Snow and
+  # icicles are SVG patterns; the lights are drawn tile by tile, so each
+  # bulb can blink on its own beat. Enough tiles to cover a wide screen.
+  # `data-tips` lists the icicle tips in one tile, as x:y in px, for the
+  # drops `assets/js/drips.js` lets fall into `#winter-drips`.
+  @winter_tile 240
+  @winter_tiles 16
+  # The icicles repeat every 720px, three snow tiles, so the eye can't catch
+  # the repeat. Their sizes are random but fixed: drawn from a hash at
+  # compile time, so every page and every render shows the same row. Most
+  # are stout and short, a few hang long, and some are spindly.
+  @winter_ice_tile 720
+  @winter_ice (for i <- 0..21 do
+                 # A number from 0 to 1 for each of the icicle's traits.
+                 draw = &(:erlang.phash2({:icicle, i, &1}, 1000) / 1000)
+                 x = Float.round(i * 32.7 + 8 + draw.(:x) * 14, 1)
+                 lean = Float.round((draw.(:lean) - 0.5) * 5, 1)
+
+                 # About one in three is spindly: thin, long and fine at the tip.
+                 if draw.(:spindly) < 0.33 do
+                   len = 38 + 24 * draw.(:len)
+                   {x, Float.round(2 + draw.(:w) * 1.5, 1), Float.round(len, 1), lean, 0.9}
+                 else
+                   len = 18 + 46 * :math.pow(draw.(:len), 1.8)
+
+                   {x, Float.round(4 + draw.(:w) * 4 + len * 0.04, 1), Float.round(len, 1), lean,
+                    Float.round(1.6 + draw.(:tip) * 1.2, 1)}
+                 end
+               end)
+
+  @winter_snow_top "M0 4.5 Q15 -0.5 30 4 Q50 -1.5 70 3.5 Q95 -1 120 4.5 Q140 0 160 3.5 Q185 -1.5 205 4 Q222 1 240 4.5"
+  @winter_snow_bot "Q228 12 214 9.5 L206 9.5 q-5 7 -10 0 Q180 12 164 9.5 Q150 11.5 136 9.5 L128 9.5 " <>
+                     "q-4 5 -8 0 Q100 12.5 82 9.5 L72 9.5 q-5 8 -10 0 Q44 12 28 9.5 Q14 11.5 0 9.5"
+  @winter_specks [
+    {30, 7},
+    {78, 6.5},
+    {110, 7.5},
+    {150, 6.5},
+    {190, 7.5},
+    {226, 6.5},
+    {52, 6},
+    {172, 5.5}
+  ]
+  # Each bulb: x and y on the wire and its colour (1-6). The wire droops
+  # from 4 to 15 and back, twice a tile.
+  @winter_bulbs [{30, 12.3, 1}, {60, 15, 2}, {90, 12.3, 3}] ++
+                  [{150, 12.3, 4}, {180, 15, 5}, {210, 12.3, 6}]
+
+  @spec winter(map()) :: Phoenix.LiveView.Rendered.t()
+  defp winter(assigns) do
+    assigns =
+      assign(assigns,
+        tile: @winter_tile,
+        ice_tile: @winter_ice_tile,
+        tiles: Enum.map(0..(@winter_tiles - 1), &(&1 * @winter_tile)),
+        snow_fill: "#{@winter_snow_top} L240 9.5 #{@winter_snow_bot} Z",
+        snow_line: @winter_snow_top,
+        specks: Enum.with_index(@winter_specks),
+        icicles: Enum.map(@winter_ice, &icicle/1),
+        tips:
+          Enum.map_join(@winter_ice, " ", fn {x, _w, len, lean, _r} -> "#{x + lean}:#{len}" end),
+        bulbs: Enum.with_index(@winter_bulbs)
+      )
+
+    ~H"""
+    <div class="rg-winter" aria-hidden="true" data-tile={@ice_tile} data-tips={@tips}>
+      <svg class="rg-winter__ice" focusable="false">
+        <defs>
+          <pattern id="rg-winter-ice" width={@ice_tile} height="68" patternUnits="userSpaceOnUse">
+            <g :for={{body, gleam} <- @icicles}>
+              <path class="rg-winter__icicle" d={body} />
+              <path :if={gleam} class="rg-winter__gleam" d={gleam} />
+            </g>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#rg-winter-ice)" />
+      </svg>
+      <svg class="rg-winter__snow" focusable="false">
+        <defs>
+          <pattern id="rg-winter-snow" width={@tile} height="18" patternUnits="userSpaceOnUse">
+            <g transform="translate(0 2)">
+              <path class="rg-winter__shade" d={@snow_fill} transform="translate(0 2)" />
+              <path class="rg-winter__cap" d={@snow_fill} />
+              <circle
+                :for={{{x, y}, i} <- @specks}
+                class={["rg-winter__speck", rem(i, 2) == 1 && "rg-winter__speck--blue"]}
+                cx={x}
+                cy={y}
+                r={if rem(i, 3) == 2, do: 1.3, else: 1}
+              />
+              <path class="rg-winter__edge" d={@snow_line} />
+            </g>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#rg-winter-snow)" />
+      </svg>
+      <svg class="rg-winter__lights" focusable="false">
+        <g :for={{x0, t} <- Enum.with_index(@tiles)} transform={"translate(#{x0} 0)"}>
+          <path class="rg-winter__wire" d="M0 4 Q60 26 120 4 Q180 26 240 4" />
+          <g
+            :for={{{x, y, colour}, i} <- @bulbs}
+            class={["rg-winter__bulb", "rg-winter__bulb--#{colour}"]}
+            style={blink(t, i)}
+            transform={"translate(#{x} #{y})"}
+          >
+            <circle class="rg-winter__glow" cy="12" r="11" />
+            <rect class="rg-winter__sock" x="-2.8" y="-1" width="5.6" height="5" rx="1.2" />
+            <path class="rg-winter__glass" d="M-3.8 4 C-6.6 10 -5 16 0 19.5 C5 16 6.6 10 3.8 4 Z" />
+            <path class="rg-winter__gleam" d="M-2.6 7.5 Q-3.4 11.5 -1.6 13.5" />
+          </g>
+        </g>
+      </svg>
+      <div id="winter-drips" class="rg-winter__drips" phx-update="ignore"></div>
+    </div>
+    """
+  end
+
+  # How bulb i of tile t blinks: slowly, each on its own beat (3 to 7s) and
+  # from its own start, so the string never blinks in step. About one in
+  # three burns dim (--lit under 1). Random-looking, but the same on every
+  # render.
+  @spec blink(non_neg_integer(), non_neg_integer()) :: String.t()
+  defp blink(t, i) do
+    beat = :erlang.phash2({:beat, t, i}, 4000)
+    start = :erlang.phash2({:start, t, i}, 7000)
+    dim = :erlang.phash2({:dim, t, i}, 100)
+    lit = if dim < 33, do: 0.5 + dim / 165, else: 1
+    "--beat: #{3000 + beat}ms; --d: -#{start}ms; --lit: #{lit}"
+  end
+
+  # One icicle as SVG path data: hung from the top at x, w either side of it
+  # and len long, its tip pushed lean px aside and rounded off to a drip of
+  # radius r. A long one gets a gleam down its left side.
+  @spec icicle({number(), number(), number(), number(), number()}) ::
+          {String.t(), String.t() | nil}
+  defp icicle({x, w, len, lean, r}) do
+    tip = x + lean
+    neck = len - r
+    n = &:erlang.float_to_binary(&1 / 1, decimals: 1)
+
+    body =
+      "M#{n.(x - w)} 0 C#{n.(x - w)} #{n.(len * 0.35)} #{n.(tip - r * 1.3)} #{n.(len * 0.6)} " <>
+        "#{n.(tip - r)} #{n.(neck)} A#{n.(r)} #{n.(r)} 0 0 0 #{n.(tip + r)} #{n.(neck)} " <>
+        "C#{n.(tip + r * 1.4)} #{n.(len * 0.55)} #{n.(x + w)} #{n.(len * 0.3)} #{n.(x + w)} 0"
+
+    gleam =
+      if len >= 40,
+        do:
+          "M#{n.(x - w * 0.4)} 7 Q#{n.(x - w * 0.3 + lean * 0.3)} #{n.(len * 0.3)} #{n.(tip - r * 0.4)} #{n.(len * 0.55)}"
+
+    {body, gleam}
+  end
+
   # The logo: a doodled K in four loose pieces with a soft shadow and pen
-  # ticks off its top corner, then the game's name in hand lettering. Each
-  # K piece and each letter can hop on hover; `--i` staggers the hop so the
+  # ticks off its top corner, a Santa hat pulled down to the left on top,
+  # then the game's name in hand lettering. Each K piece (the hat with the
+  # bar) and each letter can hop on hover; `--i` staggers the hop so the
   # wave runs across the K and on through the word. The shadow sits outside
   # the pieces, so a hopping piece lifts off it. The page shows one topbar,
   # so the `id`s in `defs` do not clash.
@@ -272,6 +430,20 @@ defmodule RiddlrWeb.Layouts do
             <g class="rg-brand__piece" style="--i: 3">
               <use href="#rg-brand-k-leg" />
               <path class="rg-brand__gleam" d="M231,24 Q236,22 236,28" />
+            </g>
+            <g class="rg-brand__hat rg-brand__piece" style="--i: 0">
+              <g transform="rotate(-9 60 0)">
+                <path
+                  class="rg-brand__hat-body"
+                  d="M-2,10 C30,-6 100,-14 140,-4 C120,-40 100,-70 66,-76 C30,-80 -10,-62 -32,-38 C-10,-46 12,-44 22,-30 C12,-14 4,-4 -2,10 Z"
+                />
+                <path class="rg-brand__hat-fold" d="M24,-32 C38,-52 52,-66 64,-72" />
+                <path
+                  class="rg-brand__hat-fur"
+                  d="M-18,16 C30,-2 100,-12 150,-6 C158,4 158,18 150,26 C100,20 30,30 -14,44 C-24,36 -26,24 -18,16 Z"
+                />
+                <circle class="rg-brand__hat-fur" cx="-38" cy="-34" r="16" />
+              </g>
             </g>
             <path class="rg-brand__ticks" d="M258,16 L276,9 M252,-6 L264,-20 M238,-12 L240,-27" />
           </g>

@@ -1,35 +1,42 @@
 <Layouts.game flash={@flash} current_scope={@current_scope} theme={@theme}>
   <canvas
-    id="home-leaves"
-    class="rg-leaves"
-    phx-hook=".Leaves"
+    id="home-snow"
+    class="rg-snow"
+    phx-hook=".Snow"
     phx-update="ignore"
     aria-hidden="true"
   ></canvas>
-  <script :type={Phoenix.LiveView.ColocatedHook} name=".Leaves">
-    // Leaves fall from the top of the page once, as it loads, and pile up at
-    // the bottom, behind everything. The physics lives in leaves.js; this
-    // draws each leaf as a doodle (a felt-pen fill set off its ink outline)
-    // and feeds in the pointer, so a moving mouse or finger knocks along any
-    // leaf it touches, falling or in the pile.
+  <script :type={Phoenix.LiveView.ColocatedHook} name=".Snow">
+    // Snow falls on Home for as long as it is open, behind everything, and
+    // builds a drift along the bottom that grows to a cap. The physics lives
+    // in snow.js; this draws the flakes and the drift as doodles (white
+    // snow, pen-ink edges) and feeds in the pointer, so a moving mouse or
+    // finger knocks along any flake it touches, and a quick swipe through
+    // the drift throws up a puff of snow.
     //
-    // It runs light. Frames run only while a leaf moves: once the pile is
-    // still, the loop stops, and only a pointer touching a leaf starts it
-    // again. The canvas is at most 1.5 times the page's pixel size. Under
-    // reduced motion the pile is drawn once, still, and the pointer is not
+    // The canvas is at most 1.5 times the page's pixel size. The browser
+    // stops the frames while the tab is hidden. Under reduced motion a still
+    // bank of snow is drawn once, nothing falls and the pointer is not
     // watched.
-    import {createField, isStill, leafPaths, resize, settle, step, touchesAny} from "@/js/leaves"
+    import {createField, resize, settle, step} from "@/js/snow"
 
-    const COUNT = 40
-    const TONES = ["--tone-3", "--tone-4", "--doodle-fill", "--success"]
+    // Flakes for each px of width, and the most and fewest at any width.
+    const PER_PX = 1 / 9
+    const MOST = 180
+    const FEWEST = 60
+    // The drift grows to a tenth of the page's height, up to this, in px.
+    const CAP = 56
     // Past this, more pixels per CSS pixel cost memory and barely sharpen
-    // leaves this small.
+    // flakes this small.
     const MAX_DPR = 1.5
     // A pointer that has not moved for this long counts as still.
     const STILL_MS = 80
-    // Leaves settle well inside this; past it, the loop stops whatever, so a
-    // bug can't leave it running.
-    const MAX_AWAKE_MS = 90000
+    // Flakes this size or more are drawn as six-armed crystals; smaller
+    // ones as dots.
+    const CRYSTAL = 3.8
+
+    const count = (width) => Math.round(Math.min(MOST, Math.max(FEWEST, width * PER_PX)))
+    const cap = (height) => Math.min(CAP, height * 0.1)
 
     export default {
       mounted() {
@@ -37,7 +44,12 @@
         this.reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
         this.readColours()
         this.fit()
-        this.field = createField({width: this.w, height: this.h, count: COUNT})
+        this.field = createField({
+          width: this.w,
+          height: this.h,
+          count: count(this.w),
+          cap: cap(this.h),
+        })
 
         // Resizes come in bursts; fit once a frame at most.
         this.onResize = () => {
@@ -46,9 +58,9 @@
             this.sizing = null
             this.fit()
             resize(this.field, this.w, this.h)
+            this.field.cap = cap(this.h)
             if (this.reduced) settle(this.field)
             this.draw()
-            this.wake()
           })
         }
         window.addEventListener("resize", this.onResize)
@@ -59,11 +71,12 @@
         } else {
           this.onPointer = (e) => {
             const p = e.touches ? e.touches[0] : e
-            if (p) this.track(p.clientX, p.clientY)
+            if (p) this.track(p.clientX, p.clientY - this.top)
           }
           window.addEventListener("pointermove", this.onPointer, {passive: true})
           window.addEventListener("touchmove", this.onPointer, {passive: true})
-          this.wake()
+          this.last = performance.now()
+          this.frame = requestAnimationFrame((t) => this.tick(t))
         }
 
         // The colour mode switch flips data-theme on <html>.
@@ -86,12 +99,16 @@
         this.field = null
       },
 
-      // Sizes the canvas to the viewport, sharp on high-density screens. It
-      // only takes new pixels when the size has changed.
+      // Sizes the canvas to the viewport below the topbar, sharp on
+      // high-density screens. The canvas sits in `main`'s layer, over the
+      // topbar's, so it starts where `main` starts and snow falls from under
+      // the icicles. It only takes new pixels when the size has changed.
       fit() {
         const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR)
+        this.top = Math.max(0, Math.round(this.el.closest(".rg-main")?.getBoundingClientRect().top ?? 0))
+        this.el.style.top = `${this.top}px`
         this.w = window.innerWidth
-        this.h = window.innerHeight
+        this.h = Math.max(1, window.innerHeight - this.top)
         const width = Math.round(this.w * dpr)
         const height = Math.round(this.h * dpr)
         if (this.el.width !== width || this.el.height !== height) {
@@ -113,13 +130,13 @@
           probe.style.color = `var(${name})`
           return getComputedStyle(probe).color
         }
-        this.ink = get("--leaf-ink")
-        this.tones = TONES.map(get)
+        this.ink = get("--flake-ink")
+        this.snow = get("--snow")
+        this.shade = get("--snow-shade")
         probe.remove()
       },
 
-      // Works out the pointer's speed from its last move. A sleeping loop
-      // wakes only when the pointer touches a leaf.
+      // Works out the pointer's speed from its last move.
       track(x, y) {
         const now = performance.now()
         const last = this.pointer
@@ -134,13 +151,6 @@
           vx: last ? (last.vx + vx) / 2 : 0,
           vy: last ? (last.vy + vy) / 2 : 0,
         }
-        if (!this.frame && touchesAny(this.field, this.pointer)) this.wake()
-      },
-
-      wake() {
-        if (this.reduced || this.frame) return
-        this.last = this.woke = performance.now()
-        this.frame = requestAnimationFrame((t) => this.tick(t))
       },
 
       tick(now) {
@@ -149,8 +159,7 @@
         const p = this.pointer
         step(this.field, dt, p && now - p.t < STILL_MS ? p : null)
         this.draw()
-        const done = isStill(this.field) || now - this.woke > MAX_AWAKE_MS
-        this.frame = done ? null : requestAnimationFrame((t) => this.tick(t))
+        this.frame = requestAnimationFrame((t) => this.tick(t))
       },
 
       draw() {
@@ -159,28 +168,97 @@
         ctx.lineCap = "round"
         ctx.lineJoin = "round"
         ctx.strokeStyle = this.ink
-        for (const leaf of this.field.leaves) {
-          if (leaf.y < -leaf.size) continue
-          leaf.paths ||= this.paths(leaf)
-          ctx.save()
-          ctx.translate(leaf.x, leaf.y)
-          ctx.rotate(leaf.rot)
-          ctx.scale(1, leaf.face)
-          ctx.fillStyle = this.tones[leaf.tone % this.tones.length]
-          ctx.translate(1.5, 1.2)
-          ctx.fill(leaf.paths.outline)
-          ctx.translate(-1.5, -1.2)
-          ctx.lineWidth = 1.5
-          ctx.stroke(leaf.paths.outline)
-          ctx.lineWidth = 1.1
-          ctx.stroke(leaf.paths.veins)
-          ctx.restore()
+        for (const flake of this.field.flakes) {
+          if (flake.y < -flake.size) continue
+          if (flake.size >= CRYSTAL) this.crystal(flake)
+          else this.dot(flake)
         }
+        this.drift()
       },
 
-      paths(leaf) {
-        const {outline, veins} = leafPaths(leaf.shape, leaf.size)
-        return {outline: new Path2D(outline), veins: new Path2D(veins)}
+      dot({x, y, size}) {
+        const ctx = this.ctx
+        ctx.beginPath()
+        ctx.arc(x, y, size / 2 + 0.6, 0, Math.PI * 2)
+        ctx.fillStyle = this.snow
+        ctx.fill()
+        ctx.lineWidth = 1.1
+        ctx.stroke()
+      },
+
+      // A doodled crystal: six arms of uneven length, each a little off its
+      // true angle and with a small V near its end, turning slowly as the
+      // flake sways. The drawing is made once for each flake and size.
+      crystal(flake) {
+        const ctx = this.ctx
+        if (flake.drawn !== flake.size) {
+          flake.path = this.crystalPath(flake.size)
+          flake.drawn = flake.size
+        }
+        ctx.save()
+        ctx.translate(flake.x, flake.y)
+        ctx.rotate(flake.phase * 0.4)
+        ctx.lineWidth = 1.3
+        ctx.stroke(flake.path)
+        ctx.restore()
+      },
+
+      crystalPath(size) {
+        const path = new Path2D()
+        const turn = Math.random() * Math.PI
+        for (let i = 0; i < 6; i++) {
+          const a = turn + (i * Math.PI) / 3 + (Math.random() - 0.5) * 0.25
+          const arm = size * (0.95 + Math.random() * 0.45)
+          const at = (r, off = 0) => [Math.cos(a + off) * r, Math.sin(a + off) * r]
+          path.moveTo(...at(size * 0.12))
+          path.lineTo(...at(arm))
+          // The V: two short strokes back from a point most of the way out.
+          const fork = at(arm * 0.62)
+          const twig = arm * 0.32
+          for (const side of [-1, 1]) {
+            path.moveTo(...fork)
+            path.lineTo(fork[0] + Math.cos(a + side * 0.75) * twig, fork[1] + Math.sin(a + side * 0.75) * twig)
+          }
+        }
+        return path
+      },
+
+      // The drift: white snow with a blue shade just under its top, and a
+      // pen line along the top only. The line runs through the midpoints
+      // of the columns' tops, so it bends smoothly.
+      drift() {
+        const ctx = this.ctx
+        const pile = this.field.drift
+        if (!pile || !pile.some((d) => d > 0.5)) return
+        const bin = this.w / pile.length
+        const top = (c) => this.h - pile[Math.max(0, Math.min(pile.length - 1, c))]
+        const edge = () => {
+          ctx.moveTo(0, top(0))
+          for (let c = 0; c < pile.length; c++) {
+            const x = (c + 0.5) * bin
+            ctx.quadraticCurveTo(x, top(c), x + bin / 2, (top(c) + top(c + 1)) / 2)
+          }
+        }
+        ctx.beginPath()
+        edge()
+        ctx.lineTo(this.w, this.h)
+        ctx.lineTo(0, this.h)
+        ctx.closePath()
+        ctx.fillStyle = this.snow
+        ctx.fill()
+        ctx.save()
+        ctx.translate(0, 4)
+        ctx.beginPath()
+        edge()
+        ctx.lineWidth = 5
+        ctx.strokeStyle = this.shade
+        ctx.stroke()
+        ctx.restore()
+        ctx.beginPath()
+        edge()
+        ctx.lineWidth = 1.6
+        ctx.strokeStyle = this.ink
+        ctx.stroke()
       },
     }
   </script>

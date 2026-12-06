@@ -24,6 +24,7 @@ import {Socket} from "phoenix"
 import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/riddlr"
 import topbar from "../vendor/topbar"
+import {startDrips} from "./drips"
 
 // ─── View transitions for in-page swaps ──────────────────────────────────────
 // The server sends "view-transition" before a patch (push_event with
@@ -66,6 +67,9 @@ window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
 
 // connect if there are any LiveViews on the page
 liveSocket.connect()
+
+// Drops off the topbar's icicles, on every page that has them.
+startDrips()
 
 // ─── Colour mode switch ─────────────────────────────────────────────────────
 // The topbar button (#theme-switch) flips between light and dark on each

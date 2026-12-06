@@ -33,8 +33,8 @@
      --accent, -press      the highlighter: kicker badge, own tile
      --accent-swipe        the highlighter as a swipe behind text
      --doodle-fill         the felt-pen yellow in the bolt and trophy star
-     --leaf-ink            the pen line round Home's falling leaves; softer
-                           in dark, where full ink glares
+     --flake-ink           the pen line round Home's snowflakes and drift,
+                           softer than full ink so the snow reads light
      --on-accent           text on bright fills
      --action, --on-action buttons, links, underlines, focus; text on it
      --underline           one colour for every link / heading underline + hover
@@ -48,6 +48,15 @@
      --tape-N              strips of tape on notes
      --medal-N, --on-medal 1st, 2nd and 3rd place, and text on them
      --rosette-red, -white, -blue  the prize rosettes on the Standings note
+     --snow, --snow-shade  snow (the topbar cap, Home's flakes and drift) and
+                           its blue shadow
+     --ice                 the icicles under the topbar
+     --winter-ink          the pen line round the icicles, lights and drips
+                           under the topbar; softer in light, so the row
+                           under the snow doesn't read as a mass of ink
+     --bulb-sock           the cap on each Christmas light
+     --bulb-glow, -bright  how strong a light's glow is, at rest and at the
+                           top of a twinkle (an opacity, 0 to 1)
      --shadow, -soft       hard pen shadow colour, softened
 
    Fluid scales follow Utopia (https://utopia.fyi): every size grows in a
@@ -178,7 +187,7 @@
   --accent-press: color-mix(in srgb, var(--accent) 82%, black);
   --accent-swipe: var(--accent);
   --doodle-fill: var(--palette-yellow);
-  --leaf-ink: var(--fg);
+  --flake-ink: color-mix(in srgb, var(--fg) 55%, transparent);
   --on-accent: #172440;
   --action: #364159;
   --on-action: #fff;
@@ -229,6 +238,13 @@
   --rosette-red: #d8402c;
   --rosette-white: #fffdf7;
   --rosette-blue: #2f63c9;
+  --snow: #ffffff;
+  --snow-shade: color-mix(in srgb, #8fb4e6 50%, transparent);
+  --ice: #e3f1fb;
+  --winter-ink: color-mix(in srgb, var(--fg) 45%, transparent);
+  --bulb-sock: #c9d2e3;
+  --bulb-glow: 0.14;
+  --bulb-glow-bright: 0.6;
 }
 
 /* ───────────────── Dark: night ink on deep prussian paper ─────────────────
@@ -267,7 +283,7 @@
   --accent-press: color-mix(in srgb, var(--accent) 82%, black);
   --accent-swipe: var(--palette-spruce);
   --doodle-fill: var(--palette-yellow);
-  --leaf-ink: color-mix(in srgb, var(--fg) 45%, transparent);
+  --flake-ink: color-mix(in srgb, var(--fg) 45%, transparent);
   --on-accent: #172440;
   --action: #8fb0f2;
   --on-action: #0d1526;
@@ -318,4 +334,11 @@
   --rosette-red: #e5543d;
   --rosette-white: #f1ede0;
   --rosette-blue: #5f8ae6;
+  --snow: #e9f0fa;
+  --snow-shade: color-mix(in srgb, #5d86c9 55%, transparent);
+  --ice: #bcd5ee;
+  --winter-ink: var(--fg);
+  --bulb-sock: #5b6a88;
+  --bulb-glow: 0.5;
+  --bulb-glow-bright: 1;
 }
