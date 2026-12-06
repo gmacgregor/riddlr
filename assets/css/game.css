@@ -1754,6 +1754,11 @@ select.rg-input option {
   border-inline: 2px dotted var(--shadow-soft);
   transform: translateX(-50%) rotate(2deg);
 }
+/* Turn the link back level. Firefox draws a grey hairline under a masked
+   squiggle (.rg-link-btn::after) inside a tilted box. */
+.rg-standings-note > .rg-link-btn {
+  transform: rotate(-0.6deg);
+}
 /* Under the hero card, the rosettes need room to hang without touching it. */
 .rg-hero > .rg-standings-note {
   margin-block-start: var(--space-xs);
